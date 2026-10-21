@@ -22,7 +22,7 @@ namespace TestFramework.Azure.DB.CosmosDb;
 /// Reference to a Cosmos DB item addressed by id and partition key.
 /// </summary>
 /// <remarks>
-/// Made with <c>AzureExt.Artifact.DB.CosmosDbRef(...)</c>, which names the item, or by <c>AddCosmosDbItemArtifact</c>,
+/// Made with <c>AzureExt.Artifact.DB.CosmosDbRef(...)</c>, which names the item, or by <c>AddCosmosDbArtifact</c>,
 /// which leaves it to setup to read the id and partition key from the item it writes. Either way the reference
 /// addresses exactly one item, so teardown deletes that one.
 /// </remarks>

@@ -90,7 +90,7 @@ public class CosmosDbItemArtifactDescriber<TItem> : ArtifactDescriber<CosmosDbIt
                     RecoverySteps =
                     [
                         "Give the reference the item's own id and partition key.",
-                        "Or let setup read them from the item: AddCosmosDbItemArtifact(name, container, item).",
+                        "Or let setup read them from the item: AddCosmosDbArtifact(name, container, item).",
                     ],
                 };
             }

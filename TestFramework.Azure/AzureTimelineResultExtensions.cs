@@ -18,13 +18,13 @@ public static class AzureTimelineResultExtensions
     /// <summary>
     /// Binds the full Function App HTTP response context into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<HttpResponseResultContext> GetResponse(this ITimelineBuilderModifier<HttpResponseResultContext> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<HttpResponseResultContext> GetResult(this ITimelineBuilderModifier<HttpResponseResultContext> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x, identifier);
 
     /// <summary>
     /// Binds the normalized Logic App execution result into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<LogicAppExecutionResult> GetExecutionResult(this ITimelineBuilderModifier<LogicAppExecutionResult> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<LogicAppExecutionResult> GetResult(this ITimelineBuilderModifier<LogicAppExecutionResult> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x, identifier);
 
     /// <summary>
@@ -78,13 +78,13 @@ public static class AzureTimelineResultExtensions
     /// <summary>
     /// Binds the Logic App response body into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<LogicAppExecutionResult> GetResponseBody(this ITimelineBuilderModifier<LogicAppExecutionResult> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<LogicAppExecutionResult> GetBody(this ITimelineBuilderModifier<LogicAppExecutionResult> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x.ResponseBody, identifier);
 
     /// <summary>
     /// Binds the Logic App response headers into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<LogicAppExecutionResult> GetResponseHeaders(this ITimelineBuilderModifier<LogicAppExecutionResult> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<LogicAppExecutionResult> GetHeaders(this ITimelineBuilderModifier<LogicAppExecutionResult> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x.ResponseHeaders, identifier);
 
     /// <summary>
@@ -120,7 +120,7 @@ public static class AzureTimelineResultExtensions
     /// <summary>
     /// Binds the status code of a managed Function App invocation into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<ManagedResult> GetManagedResult(this ITimelineBuilderModifier<ManagedResult> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<ManagedResult> GetResult(this ITimelineBuilderModifier<ManagedResult> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x, identifier);
 
     /// <summary>
@@ -271,13 +271,13 @@ public static class AzureTimelineResultExtensions
     /// <summary>
     /// Binds the Logic App captured callback response body into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<LogicAppCapturedResult> GetResponseBody(this ITimelineBuilderModifier<LogicAppCapturedResult> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<LogicAppCapturedResult> GetBody(this ITimelineBuilderModifier<LogicAppCapturedResult> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x.ResponseBody, identifier);
 
     /// <summary>
     /// Binds the Logic App captured callback response headers into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<LogicAppCapturedResult> GetResponseHeaders(this ITimelineBuilderModifier<LogicAppCapturedResult> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<LogicAppCapturedResult> GetHeaders(this ITimelineBuilderModifier<LogicAppCapturedResult> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x.ResponseHeaders, identifier);
 
     /// <summary>
@@ -427,7 +427,7 @@ public static class AzureTimelineResultExtensions
     /// <summary>
     /// Binds the full Azure liveness probe result into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<Trigger.IsLive.AzureIsLiveResult> GetProbeResult(this ITimelineBuilderModifier<Trigger.IsLive.AzureIsLiveResult> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<Trigger.IsLive.AzureIsLiveResult> GetResult(this ITimelineBuilderModifier<Trigger.IsLive.AzureIsLiveResult> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x, identifier);
 
     /// <summary>
@@ -481,7 +481,7 @@ public static class AzureTimelineResultExtensions
     /// <summary>
     /// Binds the polled Logic App run status into a variable.
     /// </summary>
-    public static ITimelineBuilderModifier<LogicAppRunDetails> GetStatus(this ITimelineBuilderModifier<LogicAppRunDetails> builder, VariableIdentifier identifier)
+    public static ITimelineBuilderModifier<LogicAppRunDetails> GetRunStatus(this ITimelineBuilderModifier<LogicAppRunDetails> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x.Status, identifier);
 
     /// <summary>
@@ -501,4 +501,40 @@ public static class AzureTimelineResultExtensions
     /// </summary>
     public static ITimelineBuilderModifier<LogicAppRunDetails> GetRawRunJson(this ITimelineBuilderModifier<LogicAppRunDetails> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x.RawJson, identifier);
+
+    /// <summary>
+    /// Binds the full Logic App captured result into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<LogicAppCapturedResult> GetResult(this ITimelineBuilderModifier<LogicAppCapturedResult> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x, identifier);
+
+    /// <summary>
+    /// Binds the full Logic App run context into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<LogicAppRunContext> GetResult(this ITimelineBuilderModifier<LogicAppRunContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x, identifier);
+
+    /// <summary>
+    /// Binds the full Logic App run details into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<LogicAppRunDetails> GetResult(this ITimelineBuilderModifier<LogicAppRunDetails> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x, identifier);
+
+    /// <summary>
+    /// Binds the full Logic App trigger result into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<LogicAppTriggerResult> GetResult(this ITimelineBuilderModifier<LogicAppTriggerResult> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x, identifier);
+
+    /// <summary>
+    /// Binds the full received Service Bus message context into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetResult(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x, identifier);
+
+    /// <summary>
+    /// Binds the full sent Service Bus message context into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusSentMessageContext> GetResult(this ITimelineBuilderModifier<ServiceBusSentMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x, identifier);
 }

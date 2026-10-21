@@ -24,11 +24,11 @@ public static class AzureArtifactExtension
     /// </summary>
     /// <typeparam name="TItem">The Cosmos item type.</typeparam>
     /// <param name="store">The artifact store to read from.</param>
-    /// <param name="identifier">The artifact identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
     /// <returns>The typed Cosmos artifact instance.</returns>
-    public static ArtifactInstance<CosmosDbItemArtifactDescriber<TItem>, CosmosDbItemArtifactData<TItem>, CosmosDbItemArtifactReference<TItem>> GetCosmosDbItemArtifact<TItem>(this ArtifactStore store, ArtifactIdentifier identifier)
+    public static ArtifactInstance<CosmosDbItemArtifactDescriber<TItem>, CosmosDbItemArtifactData<TItem>, CosmosDbItemArtifactReference<TItem>> GetCosmosDbArtifact<TItem>(this ArtifactStore store, ArtifactIdentifier artifactId)
     {
-        return store.GetArtifact(CosmosDbItemArtifactKind<TItem>.Kind, identifier);
+        return store.GetArtifact(CosmosDbItemArtifactKind<TItem>.Kind, artifactId);
     }
 
     /// <summary>
@@ -36,13 +36,13 @@ public static class AzureArtifactExtension
     /// </summary>
     /// <typeparam name="TItem">The Cosmos item type.</typeparam>
     /// <param name="run">The timeline run builder.</param>
-    /// <param name="identifier">The artifact identifier.</param>
-    /// <param name="dbIdentifier">The Cosmos container identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
+    /// <param name="identifier">The Cosmos container identifier.</param>
     /// <param name="item">The item to upsert during setup.</param>
     /// <returns>The builder for fluent chaining.</returns>
-    public static ITimelineRunBuilder AddCosmosDbItemArtifact<TItem>(this ITimelineRunBuilder run, ArtifactIdentifier identifier, CosmosDbIdentifier dbIdentifier, TItem item)
+    public static ITimelineRunBuilder AddCosmosDbArtifact<TItem>(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, CosmosDbIdentifier identifier, TItem item)
     {
-        return run.AddArtifact(identifier, new CosmosDbItemArtifactReference<TItem>(dbIdentifier), new CosmosDbItemArtifactData<TItem>(item));
+        return run.AddArtifact(artifactId, new CosmosDbItemArtifactReference<TItem>(identifier), new CosmosDbItemArtifactData<TItem>(item));
     }
 
     /// <summary>
@@ -50,11 +50,11 @@ public static class AzureArtifactExtension
     /// </summary>
     /// <typeparam name="T">The table entity type.</typeparam>
     /// <param name="store">The artifact store to read from.</param>
-    /// <param name="identifier">The artifact identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
     /// <returns>The typed table artifact instance.</returns>
-    public static ArtifactInstance<StorageAccountTableEntityArtifactDescriber<T>, StorageAccountTableEntityArtifactData<T>, StorageAccountTableEntityArtifactReference<T>> GetTableEntityArtifact<T>(this ArtifactStore store, ArtifactIdentifier identifier) where T : class, ITableEntity
+    public static ArtifactInstance<StorageAccountTableEntityArtifactDescriber<T>, StorageAccountTableEntityArtifactData<T>, StorageAccountTableEntityArtifactReference<T>> GetTableArtifact<T>(this ArtifactStore store, ArtifactIdentifier artifactId) where T : class, ITableEntity
     {
-        return store.GetArtifact(StorageAccountTableEntityArtifactKind<T>.Kind, identifier);
+        return store.GetArtifact(StorageAccountTableEntityArtifactKind<T>.Kind, artifactId);
     }
 
     /// <summary>
@@ -63,24 +63,24 @@ public static class AzureArtifactExtension
     /// <typeparam name="T">The table entity type.</typeparam>
     /// <param name="run">The timeline run builder.</param>
     /// <param name="artifactId">The artifact identifier.</param>
-    /// <param name="storageAccountId">The Storage Account identifier.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
     /// <param name="tableName">The table name that contains the entity.</param>
     /// <param name="entity">The entity to upsert during setup.</param>
     /// <returns>The builder for fluent chaining.</returns>
-    public static ITimelineRunBuilder AddTableEntityArtifact<T>(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, StorageAccountIdentifier storageAccountId, string tableName, T entity) where T : class, ITableEntity
+    public static ITimelineRunBuilder AddTableArtifact<T>(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, StorageAccountIdentifier identifier, string tableName, T entity) where T : class, ITableEntity
     {
-        return run.AddArtifact(artifactId, new StorageAccountTableEntityArtifactReference<T>(storageAccountId, tableName, entity.PartitionKey, entity.RowKey), new StorageAccountTableEntityArtifactData<T>(entity));
+        return run.AddArtifact(artifactId, new StorageAccountTableEntityArtifactReference<T>(identifier, tableName, entity.PartitionKey, entity.RowKey), new StorageAccountTableEntityArtifactData<T>(entity));
     }
 
     /// <summary>
     /// Retrieves a blob artifact instance from the artifact store.
     /// </summary>
     /// <param name="store">The artifact store to read from.</param>
-    /// <param name="identifier">The artifact identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
     /// <returns>The typed blob artifact instance.</returns>
-    public static ArtifactInstance<StorageAccountBlobArtifactDescriber, StorageAccountBlobArtifactData, StorageAccountBlobArtifactReference> GetBlobArtifact(this ArtifactStore store, ArtifactIdentifier identifier)
+    public static ArtifactInstance<StorageAccountBlobArtifactDescriber, StorageAccountBlobArtifactData, StorageAccountBlobArtifactReference> GetBlobArtifact(this ArtifactStore store, ArtifactIdentifier artifactId)
     {
-        return store.GetArtifact(StorageAccountBlobArtifactKind.Kind, identifier);
+        return store.GetArtifact(StorageAccountBlobArtifactKind.Kind, artifactId);
     }
 
     /// <summary>
@@ -89,26 +89,26 @@ public static class AzureArtifactExtension
     /// <remarks>Uses <c>null</c> for <c>metadata</c>; the other overload states it.</remarks>
     /// <param name="run">The timeline run builder.</param>
     /// <param name="artifactId">The artifact identifier.</param>
-    /// <param name="storageAccountId">The Storage Account identifier.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
     /// <param name="path">The blob path inside the configured container.</param>
     /// <param name="data">The blob payload.</param>
     /// <returns>The builder for fluent chaining.</returns>
-    public static ITimelineRunBuilder AddBlobArtifact(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, StorageAccountIdentifier storageAccountId, string path, byte[] data)
-        => run.AddBlobArtifact(artifactId, storageAccountId, path, data, null);
+    public static ITimelineRunBuilder AddBlobArtifact(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, StorageAccountIdentifier identifier, string path, byte[] data)
+        => run.AddBlobArtifact(artifactId, identifier, path, data, null);
 
     /// <summary>
     /// Registers a blob artifact for timeline setup and cleanup.
     /// </summary>
     /// <param name="run">The timeline run builder.</param>
     /// <param name="artifactId">The artifact identifier.</param>
-    /// <param name="storageAccountId">The Storage Account identifier.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
     /// <param name="path">The blob path inside the configured container.</param>
     /// <param name="data">The blob payload.</param>
     /// <param name="metadata">Optional blob metadata.</param>
     /// <returns>The builder for fluent chaining.</returns>
-    public static ITimelineRunBuilder AddBlobArtifact(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, StorageAccountIdentifier storageAccountId, string path, byte[] data, Dictionary<string, string>? metadata)
+    public static ITimelineRunBuilder AddBlobArtifact(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, StorageAccountIdentifier identifier, string path, byte[] data, Dictionary<string, string>? metadata)
     {
-        return run.AddArtifact(artifactId, new StorageAccountBlobArtifactReference(storageAccountId, path), new StorageAccountBlobArtifactData(data, metadata ?? []));
+        return run.AddArtifact(artifactId, new StorageAccountBlobArtifactReference(identifier, path), new StorageAccountBlobArtifactData(data, metadata ?? []));
     }
 
     /// <summary>
@@ -147,16 +147,22 @@ public static class AzureArtifactExtension
     /// Returns an assertion handle for a blob artifact in a completed run.
     /// </summary>
     /// <param name="run">The completed timeline run.</param>
-    /// <param name="identifier">The artifact identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
     /// <returns>An assertion handle for the blob artifact.</returns>
-    public static ArtifactHandle<StorageAccountBlobArtifactData> BlobArtifact(this IRunView run, ArtifactIdentifier identifier)
-        => run.Artifact<StorageAccountBlobArtifactData>(identifier);
+    public static ArtifactHandle<StorageAccountBlobArtifactData> BlobArtifact(this IRunView run, ArtifactIdentifier artifactId)
+        => run.Artifact<StorageAccountBlobArtifactData>(artifactId);
 
     /// <summary>
     /// Returns the latest blob payload bytes as a value handle.
     /// </summary>
-    public static ValueHandle<byte[]> Bytes(this ArtifactHandle<StorageAccountBlobArtifactData> handle)
+    public static ValueHandle<byte[]> Value(this ArtifactHandle<StorageAccountBlobArtifactData> handle)
         => handle.Select(data => data.Data);
+
+    /// <summary>
+    /// Projects the latest blob payload bytes to a specific value.
+    /// </summary>
+    public static ValueHandle<TValue> Value<TValue>(this ArtifactHandle<StorageAccountBlobArtifactData> handle, System.Func<byte[], TValue> selector)
+        => handle.Value().Select(selector);
 
     /// <summary>
     /// Returns the latest blob payload decoded as UTF-8 text.
@@ -181,44 +187,44 @@ public static class AzureArtifactExtension
     /// </summary>
     /// <typeparam name="TItem">The Cosmos item type.</typeparam>
     /// <param name="run">The completed timeline run.</param>
-    /// <param name="identifier">The artifact identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
     /// <returns>An assertion handle for the Cosmos artifact.</returns>
-    public static ArtifactHandle<CosmosDbItemArtifactData<TItem>> CosmosDbArtifact<TItem>(this IRunView run, ArtifactIdentifier identifier)
-        => run.Artifact<CosmosDbItemArtifactData<TItem>>(identifier);
+    public static ArtifactHandle<CosmosDbItemArtifactData<TItem>> CosmosDbArtifact<TItem>(this IRunView run, ArtifactIdentifier artifactId)
+        => run.Artifact<CosmosDbItemArtifactData<TItem>>(artifactId);
 
     /// <summary>
     /// Returns the latest Cosmos item as a value handle.
     /// </summary>
-    public static ValueHandle<TItem> Item<TItem>(this ArtifactHandle<CosmosDbItemArtifactData<TItem>> handle)
+    public static ValueHandle<TItem> Value<TItem>(this ArtifactHandle<CosmosDbItemArtifactData<TItem>> handle)
         => handle.Select(data => data.Item);
 
     /// <summary>
     /// Projects the latest Cosmos item to a specific value.
     /// </summary>
-    public static ValueHandle<TValue> Item<TItem, TValue>(this ArtifactHandle<CosmosDbItemArtifactData<TItem>> handle, System.Func<TItem, TValue> selector)
-        => handle.Item().Select(selector);
+    public static ValueHandle<TValue> Value<TItem, TValue>(this ArtifactHandle<CosmosDbItemArtifactData<TItem>> handle, System.Func<TItem, TValue> selector)
+        => handle.Value().Select(selector);
 
     /// <summary>
     /// Returns an assertion handle for a table artifact in a completed run.
     /// </summary>
     /// <typeparam name="T">The table entity type.</typeparam>
     /// <param name="run">The completed timeline run.</param>
-    /// <param name="identifier">The artifact identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
     /// <returns>An assertion handle for the table artifact.</returns>
-    public static ArtifactHandle<StorageAccountTableEntityArtifactData<T>> TableArtifact<T>(this IRunView run, ArtifactIdentifier identifier) where T : class, ITableEntity
-        => run.Artifact<StorageAccountTableEntityArtifactData<T>>(identifier);
+    public static ArtifactHandle<StorageAccountTableEntityArtifactData<T>> TableArtifact<T>(this IRunView run, ArtifactIdentifier artifactId) where T : class, ITableEntity
+        => run.Artifact<StorageAccountTableEntityArtifactData<T>>(artifactId);
 
     /// <summary>
     /// Returns the latest table entity as a value handle.
     /// </summary>
-    public static ValueHandle<T> Entity<T>(this ArtifactHandle<StorageAccountTableEntityArtifactData<T>> handle) where T : class, ITableEntity
+    public static ValueHandle<T> Value<T>(this ArtifactHandle<StorageAccountTableEntityArtifactData<T>> handle) where T : class, ITableEntity
         => handle.Select(data => data.Entity);
 
     /// <summary>
     /// Projects the latest table entity to a specific value.
     /// </summary>
-    public static ValueHandle<TValue> Entity<T, TValue>(this ArtifactHandle<StorageAccountTableEntityArtifactData<T>> handle, System.Func<T, TValue> selector) where T : class, ITableEntity
-        => handle.Entity().Select(selector);
+    public static ValueHandle<TValue> Value<T, TValue>(this ArtifactHandle<StorageAccountTableEntityArtifactData<T>> handle, System.Func<T, TValue> selector) where T : class, ITableEntity
+        => handle.Value().Select(selector);
 
     // ── SQL ──────────────────────────────────────────────────────────────────
 
@@ -227,10 +233,10 @@ public static class AzureArtifactExtension
     /// </summary>
     /// <typeparam name="T">The row entity type.</typeparam>
     /// <param name="store">The artifact store to read from.</param>
-    /// <param name="identifier">The artifact identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
     /// <returns>The typed SQL artifact instance.</returns>
-    public static ArtifactInstance<SqlDatabaseRowArtifactDescriber<T>, SqlDatabaseRowArtifactData<T>, SqlDatabaseRowArtifactReference<T>> GetSqlDatabaseArtifact<T>(this ArtifactStore store, ArtifactIdentifier identifier) where T : class
-        => store.GetArtifact(SqlDatabaseRowArtifactKind<T>.Kind, identifier);
+    public static ArtifactInstance<SqlDatabaseRowArtifactDescriber<T>, SqlDatabaseRowArtifactData<T>, SqlDatabaseRowArtifactReference<T>> GetSqlDatabaseArtifact<T>(this ArtifactStore store, ArtifactIdentifier artifactId) where T : class
+        => store.GetArtifact(SqlDatabaseRowArtifactKind<T>.Kind, artifactId);
 
     /// <summary>
     /// Registers a SQL artifact for timeline setup and cleanup.
@@ -253,20 +259,20 @@ public static class AzureArtifactExtension
     /// </summary>
     /// <typeparam name="T">The row entity type.</typeparam>
     /// <param name="run">The completed timeline run.</param>
-    /// <param name="identifier">The artifact identifier.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
     /// <returns>An assertion handle for the SQL artifact.</returns>
-    public static ArtifactHandle<SqlDatabaseRowArtifactData<T>> SqlDatabaseArtifact<T>(this IRunView run, ArtifactIdentifier identifier) where T : class
-        => run.Artifact<SqlDatabaseRowArtifactData<T>>(identifier);
+    public static ArtifactHandle<SqlDatabaseRowArtifactData<T>> SqlDatabaseArtifact<T>(this IRunView run, ArtifactIdentifier artifactId) where T : class
+        => run.Artifact<SqlDatabaseRowArtifactData<T>>(artifactId);
 
     /// <summary>
     /// Returns the latest SQL row as a value handle.
     /// </summary>
-    public static ValueHandle<T> Row<T>(this ArtifactHandle<SqlDatabaseRowArtifactData<T>> handle) where T : class
+    public static ValueHandle<T> Value<T>(this ArtifactHandle<SqlDatabaseRowArtifactData<T>> handle) where T : class
         => handle.Select(data => data.Row);
 
     /// <summary>
     /// Projects the latest SQL row to a specific value.
     /// </summary>
-    public static ValueHandle<TValue> Row<T, TValue>(this ArtifactHandle<SqlDatabaseRowArtifactData<T>> handle, System.Func<T, TValue> selector) where T : class
-        => handle.Row().Select(selector);
+    public static ValueHandle<TValue> Value<T, TValue>(this ArtifactHandle<SqlDatabaseRowArtifactData<T>> handle, System.Func<T, TValue> selector) where T : class
+        => handle.Value().Select(selector);
 }

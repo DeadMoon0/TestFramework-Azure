@@ -48,7 +48,7 @@ Timeline timeline = Timeline.Create()
 	.Trigger(AzureExt.Trigger.LogicApp.Http("logic").Workflow("workflow").Manual().CallAndCapture())
 	.GetInvokeUri("logicInvokeUri")
 	.GetRunStatus("logicRunStatus")
-	.GetResponseBody("logicResponseBody")
+	.GetBody("logicResponseBody")
 	.Build();
 ```
 
