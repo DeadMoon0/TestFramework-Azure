@@ -119,7 +119,7 @@ public static class AzureArtifactExtension
     /// <param name="run">The completed timeline run.</param>
     /// <param name="identifier">The artifact identifier.</param>
     /// <returns>An assertion handle for the blob artifact.</returns>
-    public static ArtifactHandle<StorageAccountBlobArtifactData> BlobArtifact(this TimelineRun run, ArtifactIdentifier identifier)
+    public static ArtifactHandle<StorageAccountBlobArtifactData> BlobArtifact(this IRunView run, ArtifactIdentifier identifier)
         => run.Artifact<StorageAccountBlobArtifactData>(identifier);
 
     /// <summary>
@@ -153,7 +153,7 @@ public static class AzureArtifactExtension
     /// <param name="run">The completed timeline run.</param>
     /// <param name="identifier">The artifact identifier.</param>
     /// <returns>An assertion handle for the Cosmos artifact.</returns>
-    public static ArtifactHandle<CosmosDbItemArtifactData<TItem>> CosmosDbArtifact<TItem>(this TimelineRun run, ArtifactIdentifier identifier)
+    public static ArtifactHandle<CosmosDbItemArtifactData<TItem>> CosmosDbArtifact<TItem>(this IRunView run, ArtifactIdentifier identifier)
         => run.Artifact<CosmosDbItemArtifactData<TItem>>(identifier);
 
     /// <summary>
@@ -175,7 +175,7 @@ public static class AzureArtifactExtension
     /// <param name="run">The completed timeline run.</param>
     /// <param name="identifier">The artifact identifier.</param>
     /// <returns>An assertion handle for the table artifact.</returns>
-    public static ArtifactHandle<StorageAccountTableEntityArtifactData<T>> TableArtifact<T>(this TimelineRun run, ArtifactIdentifier identifier) where T : class, ITableEntity
+    public static ArtifactHandle<StorageAccountTableEntityArtifactData<T>> TableArtifact<T>(this IRunView run, ArtifactIdentifier identifier) where T : class, ITableEntity
         => run.Artifact<StorageAccountTableEntityArtifactData<T>>(identifier);
 
     /// <summary>
@@ -222,7 +222,7 @@ public static class AzureArtifactExtension
     /// <param name="run">The completed timeline run.</param>
     /// <param name="identifier">The artifact identifier.</param>
     /// <returns>An assertion handle for the SQL artifact.</returns>
-    public static ArtifactHandle<SqlDatabaseRowArtifactData<T>> SqlDatabaseArtifact<T>(this TimelineRun run, ArtifactIdentifier identifier) where T : class
+    public static ArtifactHandle<SqlDatabaseRowArtifactData<T>> SqlDatabaseArtifact<T>(this IRunView run, ArtifactIdentifier identifier) where T : class
         => run.Artifact<SqlDatabaseRowArtifactData<T>>(identifier);
 
     /// <summary>

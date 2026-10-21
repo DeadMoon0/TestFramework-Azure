@@ -4,7 +4,7 @@
 		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<Title>TestFramework.Azure.Functions</Title>
-		<Version>0.1.0</Version>
+		<Version>0.2.0</Version>
 		<Authors>DeadMoon0</Authors>
 		<Product>TestFramework</Product>
 		<Description>Run Azure Function App handlers in-process inside a TestFramework Timeline, and select Function App endpoints from their isolated-worker attributes.</Description>
@@ -16,7 +16,7 @@
 		<PackageTags>Test;UnitTest;IntegrationTest;Framework;Fluent;Timeline;Azure;Functions</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<Copyright>Copyright (c) DeadMoon0 2026</Copyright>
-		<PackageReleaseNotes>First release: in-process Function App execution and attribute-driven endpoint selection, moved out of TestFramework.Azure. Its extensions sit on AzureExt.FunctionAppTriggers, and [HttpTrigger] is read typed from Microsoft.Azure.Functions.Worker.Extensions.Http 3.3.0, which the package now brings.</PackageReleaseNotes>
+		<PackageReleaseNotes>Needs TestFramework.Core 0.8.0 and TestFramework.Azure 0.6.0. Nothing else changed.</PackageReleaseNotes>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -34,7 +34,7 @@
 		<PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.1.0" />
 		<PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http" Version="3.3.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-		<PackageReference Include="TestFramework.Core" Version="0.7.2" />
+		<PackageReference Include="TestFramework.Core" Version="0.8.0" />
 	</ItemGroup>
 
 	<ItemGroup>

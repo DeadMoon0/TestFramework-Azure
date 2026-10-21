@@ -4,7 +4,7 @@
 		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<Title>TestFramework.Azure</Title>
-		<Version>0.5.0</Version>
+		<Version>0.6.0</Version>
 		<Authors>DeadMoon0</Authors>
 		<Product>TestFramework</Product>
 		<Description>Interact with Azure infrastructure inside of a TestFramework Timeline.</Description>
@@ -16,7 +16,7 @@
 		<PackageTags>Test;UnitTest;IntegrationTest;Framework;Fluent;Timeline;Azure</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<Copyright>Copyright (c) DeadMoon0 2026</Copyright>
-		<PackageReleaseNotes>BREAKING - needs TestFramework.Core 0.7.0 and TestFramework.Config 0.4.0 (EF Core 10 on net10.0); in-process Function App execution moved to the new TestFramework.Azure.Functions package, and services.LoadAzureConfigs() is services.AddAzure(). BREAKING - one name per resource: Cosmos is CosmosDb (CosmosDbConfig, CosmosDbIdentifier, CosmosDbRef), SQL is SqlDatabase (SqlDatabaseRowArtifact*, SqlDatabaseRowArtifactQueryFinder), tables are StorageAccountTableEntityArtifact*, with the namespaces DB.CosmosDb and DB.SqlDatabase, AzureResourceKinds, AzureConfigExtension and the trigger factories IsLiveTriggers, LogicAppTriggers, FunctionAppTriggers and ServiceBusTriggers. BREAKING - the config keys QueueContainerName, TableContainerName and RequiredSession are QueueName, TableName and RequiresSession, and an entry using an old key is refused. Catch FrameworkConfigurationException where you caught ConfigurationValidationException.</PackageReleaseNotes>
+		<PackageReleaseNotes>Needs TestFramework.Core 0.8.0. The run handles extend IRunView instead of TimelineRun, so they work inside the run builder's AfterStep and Assert checks as well as on the finished run; rebuild against this version.</PackageReleaseNotes>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -36,8 +36,8 @@
 		<PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.0" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-		<PackageReference Include="TestFramework.Config" Version="0.4.0" />
-		<PackageReference Include="TestFramework.Core" Version="0.7.2" />
+		<PackageReference Include="TestFramework.Config" Version="0.5.0" />
+		<PackageReference Include="TestFramework.Core" Version="0.8.0" />
 	</ItemGroup>
 
 	<ItemGroup>

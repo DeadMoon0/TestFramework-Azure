@@ -76,7 +76,7 @@ internal sealed class AzureSurface
         Type receiver = extension.GetParameters()[0].ParameterType;
         return receiver.Name switch
         {
-            "ITimelineRunBuilder" or "TimelineRun" => "run",
+            "ITimelineRunBuilder" or "IRunView" => "run",
             "ArtifactStore" => "store",
             _ when receiver.IsGenericType && receiver.GetGenericTypeDefinition().Name == "ArtifactHandle`1" => "handle",
             _ => receiver.Name,
