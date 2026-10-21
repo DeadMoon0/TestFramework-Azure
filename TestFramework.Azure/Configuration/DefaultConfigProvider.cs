@@ -162,14 +162,17 @@ public class DefaultConfigProvider : IConfigProvider
     public StorageAccountConfig LoadStorageAccountConfig(IConfiguration configuration, string identifier)
     {
         IConfigurationSection entry = configuration.GetSection(StorageAccountSelector).GetSection(identifier);
-        RefuseRenamedSetting(entry, StorageAccountSelector, identifier, "QueueContainerName", nameof(StorageAccountConfig.QueueName));
         RefuseRenamedSetting(entry, StorageAccountSelector, identifier, "TableContainerName", nameof(StorageAccountConfig.TableName));
+
+        // Nothing in the family ever read a storage queue name: it was a setting that did nothing. Refused
+        // rather than ignored, so an entry that names one learns that instead of assuming queues are covered.
+        foreach (string removed in (string[])["QueueName", "QueueContainerName"])
+            RefuseRemovedSetting(entry, StorageAccountSelector, identifier, removed, "Storage queues have no steps, events or artifacts in TestFramework.Azure.");
 
         return new StorageAccountConfig
         {
             ConnectionString = Required(entry, StorageAccountSelector, identifier, nameof(StorageAccountConfig.ConnectionString)),
             BlobContainerName = entry.GetSection(nameof(StorageAccountConfig.BlobContainerName)).Value,
-            QueueName = entry.GetSection(nameof(StorageAccountConfig.QueueName)).Value,
             TableName = entry.GetSection(nameof(StorageAccountConfig.TableName)).Value,
         };
     }
@@ -246,6 +249,18 @@ public class DefaultConfigProvider : IConfigProvider
             $"'{selector}:{identifier}:{oldName}' is no longer read: the setting is now called '{newName}'.")
         {
             RecoverySteps = [$"Rename '{oldName}' to '{newName}' in the '{selector}:{identifier}' entry."],
+        };
+    }
+
+    private static void RefuseRemovedSetting(IConfigurationSection entry, string selector, string identifier, string name, string reason)
+    {
+        if (!entry.GetSection(name).Exists())
+            return;
+
+        throw new FrameworkConfigurationException(
+            $"'{selector}:{identifier}:{name}' is not read by anything: {reason}")
+        {
+            RecoverySteps = [$"Remove '{name}' from the '{selector}:{identifier}' entry."],
         };
     }
 

@@ -38,7 +38,6 @@ public sealed class DefaultConfigExporter : IConfigExporter
             DefaultConfigProvider.StorageAccountSelector,
             identifier,
             (nameof(StorageAccountConfig.ConnectionString), config.ConnectionString),
-            (nameof(StorageAccountConfig.QueueName), config.QueueName),
             (nameof(StorageAccountConfig.BlobContainerName), config.BlobContainerName),
             (nameof(StorageAccountConfig.TableName), config.TableName));
 

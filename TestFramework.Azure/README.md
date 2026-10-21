@@ -114,7 +114,7 @@ Supported record types:
 | `LogicApp:{identifier}` | `LogicAppConfig` | no single global required field | `HostingMode`, `WorkflowName`, nested `Standard` and `Consumption` settings | Logic App request triggers, timer triggers, run events, and Logic App liveness checks |
 | `CosmosDb:{identifier}` | `CosmosDbConfig` | `ConnectionString`, `DatabaseName`, `ContainerName` | None | Cosmos artifacts, query finders, and Cosmos liveness checks |
 | `ServiceBus:{identifier}` | `ServiceBusConfig` | `ConnectionString` plus either `QueueName` or `TopicName` | `SubscriptionName`, `RequiresSession` | Service Bus send triggers and message-received events |
-| `StorageAccount:{identifier}` | `StorageAccountConfig` | `ConnectionString` | `QueueName`, `BlobContainerName`, `TableName` | Blob artifacts, table artifacts, and storage liveness checks |
+| `StorageAccount:{identifier}` | `StorageAccountConfig` | `ConnectionString` | `BlobContainerName`, `TableName` | Blob artifacts, table artifacts, and storage liveness checks |
 | `SqlDatabase:{identifier}` | `SqlDatabaseConfig` | `ConnectionString`, `DatabaseName` | — | SQL row artifacts, SQL query finders, and SQL liveness checks |
 
 > **Breaking change:** `FunctionAppConfig.BaseUrl` is now strictly the site root and the `api/` prefix
@@ -136,7 +136,8 @@ Configuration expectations:
 - `CosmosDbConfig` is container-specific. One identifier points to one database/container pair.
 - `ServiceBusConfig` should define either queue mode or topic mode. Queue mode uses `QueueName`. Topic mode uses `TopicName`, and fixed-subscription receives also require `SubscriptionName`.
 - `StorageAccountConfig` only requires container names for the features you use. Blob and table liveness checks rely on `BlobContainerName` and `TableName` respectively.
-- The keys `QueueContainerName`, `TableContainerName` (storage account) and `RequiredSession` (Service Bus) are now `QueueName`, `TableName` and `RequiresSession`. An entry that still uses an old key is refused when it is loaded, with a message naming the new one.
+- The keys `TableContainerName` (storage account) and `RequiredSession` (Service Bus) are now `TableName` and `RequiresSession`. An entry that still uses an old key is refused when it is loaded, with a message naming the new one.
+- A storage account entry has no queue name: storage queues have no steps, events or artifacts, so `QueueName` (and the older `QueueContainerName`) is refused rather than silently ignored.
 - A `DbContext` is registered through the SQL registry and nowhere else. There is no `AddDbContext` beside it
   and no `ContextType` in configuration: the options handed to your callback already point at the database this
   run is using, whether you wrote its address down or a container published one while starting.

@@ -138,7 +138,6 @@ public class AzureConfigurationTests
     }
 
     [Theory]
-    [InlineData("StorageAccount", "QueueContainerName", "QueueName")]
     [InlineData("StorageAccount", "TableContainerName", "TableName")]
     [InlineData("ServiceBus", "RequiredSession", "RequiresSession")]
     public void ASettingSpelledByItsOldName_IsRefused_NamingTheEntryAndTheNewName(string section, string oldName, string newName)
@@ -147,7 +146,7 @@ public class AzureConfigurationTests
         IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
         {
             [$"{section}:main:ConnectionString"] = "UseDevelopmentStorage=true",
-            [$"{section}:main:QueueName"] = "orders",
+            [$"{section}:main:{(section == "ServiceBus" ? "QueueName" : "TableName")}"] = "orders",
             [$"{section}:main:{oldName}"] = "true",
         });
         DefaultConfigProvider provider = new();
@@ -160,13 +159,29 @@ public class AzureConfigurationTests
         Assert.Contains($"'{newName}'", exception.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("QueueName")]
+    [InlineData("QueueContainerName")]
+    public void A_storage_entry_naming_a_queue_is_refused_because_nothing_reads_it(string setting)
+    {
+        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["StorageAccount:main:ConnectionString"] = "UseDevelopmentStorage=true",
+            [$"StorageAccount:main:{setting}"] = "orders",
+        });
+
+        FrameworkConfigurationException exception = Assert.Throws<FrameworkConfigurationException>(
+            () => new DefaultConfigProvider().LoadStorageAccountConfig(configuration, "main"));
+
+        Assert.Contains($"'StorageAccount:main:{setting}' is not read by anything", exception.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AnEntrySpelledWithTheNewNames_Loads()
     {
         IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
         {
             ["StorageAccount:main:ConnectionString"] = "UseDevelopmentStorage=true",
-            ["StorageAccount:main:QueueName"] = "orders",
             ["StorageAccount:main:TableName"] = "audit",
             ["ServiceBus:main:ConnectionString"] = "Endpoint=sb://orders/",
             ["ServiceBus:main:QueueName"] = "orders",
@@ -177,7 +192,6 @@ public class AzureConfigurationTests
         StorageAccountConfig storage = provider.LoadStorageAccountConfig(configuration, "main");
         ServiceBusConfig bus = provider.LoadServiceBusConfig(configuration, "main");
 
-        Assert.Equal("orders", storage.QueueName);
         Assert.Equal("audit", storage.TableName);
         Assert.True(bus.RequiresSession);
     }
@@ -2240,7 +2254,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = null,
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { BlobFactory = new FakeBlobComponentFactory(container) });
@@ -2263,7 +2276,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = null,
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { BlobFactory = new FakeBlobComponentFactory(container) });
@@ -2287,7 +2299,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = null,
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { TableFactory = new FakeTableComponentFactory(table) });
@@ -2311,7 +2322,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = null,
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { TableFactory = new FakeTableComponentFactory(table) });
@@ -2589,7 +2599,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = "queue",
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { BlobFactory = new FakeBlobComponentFactory(container) });
@@ -2622,7 +2631,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = "queue",
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { BlobFactory = new FakeBlobComponentFactory(container) });
@@ -2705,7 +2713,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = "queue",
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { TableFactory = new FakeTableComponentFactory(table) });
@@ -2738,7 +2745,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = "queue",
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { TableFactory = new FakeTableComponentFactory(table) });
@@ -2766,7 +2772,6 @@ public class AzureConfigurationTests
             {
                 ConnectionString = "UseDevelopmentStorage=true",
                 BlobContainerName = "blob",
-                QueueName = "queue",
                 TableName = "table",
             });
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { TableFactory = new FakeTableComponentFactory(table) });
@@ -3802,7 +3807,7 @@ public class AzureConfigurationTests
         public string[] LoadAllFunctionAppIdentifier(IConfiguration configuration) => new[] { "func" };
         public FunctionAppConfig LoadFunctionAppConfig(IConfiguration configuration, string identifier) => new() { BaseUrl = "https://functions.test", Code = "function-code", AdminCode = "admin" };
         public string[] LoadAllStorageAccountIdentifier(IConfiguration configuration) => new[] { "storage" };
-        public StorageAccountConfig LoadStorageAccountConfig(IConfiguration configuration, string identifier) => new() { ConnectionString = "UseDevelopmentStorage=true", BlobContainerName = "blob", QueueName = "queue", TableName = "table" };
+        public StorageAccountConfig LoadStorageAccountConfig(IConfiguration configuration, string identifier) => new() { ConnectionString = "UseDevelopmentStorage=true", BlobContainerName = "blob", TableName = "table" };
         public string[] LoadAllCosmosDbIdentifier(IConfiguration configuration) => new[] { "cosmos" };
         public CosmosDbConfig LoadCosmosDbConfig(IConfiguration configuration, string identifier) => new() { ConnectionString = "AccountEndpoint=https://cosmos.test/", DatabaseName = "db", ContainerName = "items" };
         public string[] LoadAllServiceBusIdentifier(IConfiguration configuration) => new[] { "bus" };

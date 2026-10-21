@@ -80,14 +80,12 @@ public class StorageAccountResourceTests(ITestOutputHelper output)
             environment: null,
             ("StorageAccount:files:ConnectionString", "UseDevelopmentStorage=true"),
             ("StorageAccount:files:BlobContainerName", "blobs"),
-            ("StorageAccount:files:QueueName", "queues"),
             ("StorageAccount:files:TableName", "tables"));
 
         run.EnsureRanToCompletion();
 
         Assert.Equal("UseDevelopmentStorage=true", run.VariableStore.GetVariable<string>("connection"));
         Assert.Equal("blobs", run.VariableStore.GetVariable<string>("container"));
-        Assert.Equal("queues", run.VariableStore.GetVariable<string>("queue"));
         Assert.Equal("tables", run.VariableStore.GetVariable<string>("table"));
     }
 
@@ -188,7 +186,6 @@ public class StorageAccountResourceTests(ITestOutputHelper output)
 
             context.Variables.SetVariable("connection", resolved.ConnectionString);
             context.Variables.SetVariable("container", resolved.BlobContainerName);
-            context.Variables.SetVariable("queue", resolved.QueueName);
             context.Variables.SetVariable("table", resolved.TableName);
 
             return Task.FromResult<EmptyStepResultContext?>(EmptyStepResultContext.Instance);

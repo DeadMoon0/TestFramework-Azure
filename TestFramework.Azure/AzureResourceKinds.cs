@@ -162,7 +162,6 @@ public static class AzureResourceKinds
     public static readonly ResourceKind StorageAccountKind = ResourceKind
         .Named(StorageAccount)
         .OffersPerVantage(ValueNames.ConnectionString, ValueTraits.Secret)
-        .Offers(QueueNameValue, ValueTraits.Optional)
         .Offers(BlobContainerNameValue, ValueTraits.Optional)
         .Offers(TableNameValue, ValueTraits.Optional)
         .Build();

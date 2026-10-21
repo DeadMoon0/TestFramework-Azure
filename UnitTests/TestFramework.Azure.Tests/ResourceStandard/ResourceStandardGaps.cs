@@ -20,8 +20,5 @@ internal static class ResourceStandardGaps
         ["CosmosDb.AppearanceEvent: AzureExt.Event.CosmosDb.Appeared is missing"] = "step 8",
         ["SqlDatabase.AppearanceEvent: AzureExt.Event.SqlDatabase.Appeared is missing"] = "step 8",
         ["Table.AppearanceEvent: AzureExt.Event.Table.Appeared is missing"] = "step 8",
-
-        // Step 9 - storage queues removed
-        ["StorageAccountConfig.QueueName: nothing in the contract reads it"] = "step 9",
     };
 }

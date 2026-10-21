@@ -65,11 +65,6 @@ internal sealed class StorageAccountShape(IConfigProvider provider) : ConfigShap
             values[new ValueKey(ValueNames.ConnectionString, ResourceVantage.Network)] = connectionString;
         }
 
-        if (config.QueueName is { Length: > 0 } queueName)
-        {
-            values[new ValueKey(AzureResourceKinds.QueueNameValue)] = queueName;
-        }
-
         if (config.BlobContainerName is { Length: > 0 } blobContainer)
         {
             values[new ValueKey(AzureResourceKinds.BlobContainerNameValue)] = blobContainer;
@@ -96,7 +91,6 @@ internal sealed class StorageAccountShape(IConfigProvider provider) : ConfigShap
         return new StorageAccountConfig
         {
             ConnectionString = Text(values, ValueNames.ConnectionString) ?? throw Missing(ValueNames.ConnectionString, identifier, values),
-            QueueName = Text(values, AzureResourceKinds.QueueNameValue),
             BlobContainerName = Text(values, AzureResourceKinds.BlobContainerNameValue),
             TableName = Text(values, AzureResourceKinds.TableNameValue),
         };
