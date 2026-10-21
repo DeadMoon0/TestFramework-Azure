@@ -2640,6 +2640,62 @@ public class AzureConfigurationTests
     }
 
     [Fact]
+    public async Task A_blob_in_a_named_container_is_written_read_and_removed_in_that_container()
+    {
+        FakeBlobContainerAdapter container = new() { ReadResponse = new BlobReadResponse(true, [1], null) };
+        RuntimeContext runtime = BlobRuntime(container);
+        StorageAccountBlobArtifactReference reference = AzureExt.Artifact.StorageAccount.BlobRef("storage", "archives", "2026/a.zip");
+
+        await new StorageAccountBlobArtifactDescriber().Setup(runtime.Context, new StorageAccountBlobArtifactData([1], []), reference);
+        await reference.ResolveToDataAsync(runtime.Context, ArtifactVersionIdentifier.Default);
+        await new StorageAccountBlobArtifactDescriber().Deconstruct(runtime.Context, reference);
+
+        Assert.Equal(["archives", "archives", "archives"], container.OpenedContainers);
+    }
+
+    [Fact]
+    public async Task A_blob_without_a_named_container_lives_in_the_configured_one()
+    {
+        FakeBlobContainerAdapter container = new();
+        RuntimeContext runtime = BlobRuntime(container);
+
+        await new StorageAccountBlobArtifactDescriber().Setup(runtime.Context, new StorageAccountBlobArtifactData([1], []), AzureExt.Artifact.StorageAccount.BlobRef("storage", "a.txt"));
+
+        Assert.Equal(["blob"], container.OpenedContainers);
+    }
+
+    [Fact]
+    public async Task A_blob_query_finds_every_blob_under_the_prefix_and_each_stays_in_the_queried_container()
+    {
+        FakeBlobContainerAdapter container = new() { BlobNames = ["slips/b.json", "slips/a.json", "other/c.json"] };
+        RuntimeContext runtime = BlobRuntime(container);
+
+        ArtifactFinderResultMulti found = await AzureExt.ArtifactFinder.StorageAccount.BlobQuery("storage", "routing-slips", "slips/").FindMultiAsync(runtime.Context);
+
+        StorageAccountBlobArtifactReference[] references = [.. found.ArtifactReferences.Select(result => (StorageAccountBlobArtifactReference)result.Reference)];
+        Assert.Equal(["slips/a.json", "slips/b.json"], references.Select(reference => reference.GetPath(runtime.Context.Variables)));
+        Assert.All(references, reference => Assert.Equal("routing-slips", reference.GetContainerName(runtime.Context.Variables)));
+    }
+
+    [Fact]
+    public async Task A_blob_query_with_nothing_under_the_prefix_finds_nothing()
+    {
+        RuntimeContext runtime = BlobRuntime(new FakeBlobContainerAdapter { BlobNames = ["other/c.json"] });
+
+        Assert.Null(await AzureExt.ArtifactFinder.StorageAccount.BlobQuery("storage", "slips/").FindAsync(runtime.Context));
+    }
+
+    private static RuntimeContext BlobRuntime(FakeBlobContainerAdapter container) => RuntimeContext.Create(services =>
+    {
+        services.Declare("storage", new StorageAccountConfig
+        {
+            ConnectionString = "UseDevelopmentStorage=true",
+            BlobContainerName = "blob",
+        });
+        services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { BlobFactory = new FakeBlobComponentFactory(container) });
+    });
+
+    [Fact]
     public async Task StorageAccountTableEntityArtifactDescriber_UsesUnifiedFactoryTable()
     {
         FakeTableAdapter table = new();
@@ -3295,7 +3351,11 @@ public class AzureConfigurationTests
 
     private sealed class FakeBlobComponentFactory(FakeBlobContainerAdapter container) : IBlobComponentFactory
     {
-        public IBlobContainerAdapter CreateContainer(Resolved<StorageAccountConfig> account) => container;
+        public IBlobContainerAdapter CreateContainer(Resolved<StorageAccountConfig> account, string containerName)
+        {
+            container.OpenedContainers.Add(containerName);
+            return container;
+        }
     }
 
     private sealed class FakeBlobContainerAdapter : IBlobContainerAdapter
@@ -3346,6 +3406,16 @@ public class AzureConfigurationTests
         {
             ReadPath = path;
             return Task.FromResult(ReadResponse);
+        }
+
+        public List<string> OpenedContainers { get; } = [];
+        public string[] BlobNames { get; init; } = [];
+
+        public async IAsyncEnumerable<string> ListBlobNamesAsync(string prefix, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await Task.Yield();
+            foreach (string name in BlobNames.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+                yield return name;
         }
     }
 

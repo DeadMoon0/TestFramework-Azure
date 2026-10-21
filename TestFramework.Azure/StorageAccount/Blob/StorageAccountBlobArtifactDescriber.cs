@@ -55,8 +55,7 @@ public class StorageAccountBlobArtifactDescriber : ArtifactDescriber<StorageAcco
     /// </summary>
     public override async Task Deconstruct(RunContext context, StorageAccountBlobArtifactReference reference)
     {
-        IBlobContainerAdapter container = context.Services.GetAzureComponentFactory()
-            .Blob.CreateContainer(AzureResources.For<StorageAccountConfig>(context, reference.Identifier));
+        IBlobContainerAdapter container = reference.OpenContainer(context);
         await container.DeleteBlobAsync(reference.GetPath(context.Variables), context.Deadline.Token);
 
         context.Logger.LogInformation($"Blob {reference.GetPath(context.Variables)} deleted.");
@@ -67,8 +66,7 @@ public class StorageAccountBlobArtifactDescriber : ArtifactDescriber<StorageAcco
     /// </summary>
     public override async Task Setup(RunContext context, StorageAccountBlobArtifactData data, StorageAccountBlobArtifactReference reference)
     {
-        IBlobContainerAdapter container = context.Services.GetAzureComponentFactory()
-            .Blob.CreateContainer(AzureResources.For<StorageAccountConfig>(context, reference.Identifier));
+        IBlobContainerAdapter container = reference.OpenContainer(context);
         await container.CreateIfNotExistsAsync(context.Deadline.Token);
         await container.UploadBlobAsync(reference.GetPath(context.Variables), data.Data, data.MetaData, context.Deadline.Token);
 

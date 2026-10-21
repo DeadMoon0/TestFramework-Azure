@@ -111,6 +111,36 @@ public static class AzureArtifactExtension
         return run.AddArtifact(artifactId, new StorageAccountBlobArtifactReference(storageAccountId, path), new StorageAccountBlobArtifactData(data, metadata ?? []));
     }
 
+    /// <summary>
+    /// Registers a blob artifact in a named container for timeline setup and cleanup.
+    /// </summary>
+    /// <remarks>Uses <c>null</c> for <c>metadata</c>; the other overload states it.</remarks>
+    /// <param name="run">The timeline run builder.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
+    /// <param name="containerName">The blob container, created if it does not exist.</param>
+    /// <param name="path">The blob path inside the container.</param>
+    /// <param name="data">The blob payload.</param>
+    /// <returns>The builder for fluent chaining.</returns>
+    public static ITimelineRunBuilder AddBlobArtifact(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, StorageAccountIdentifier identifier, string containerName, string path, byte[] data)
+        => run.AddBlobArtifact(artifactId, identifier, containerName, path, data, null);
+
+    /// <summary>
+    /// Registers a blob artifact in a named container for timeline setup and cleanup.
+    /// </summary>
+    /// <param name="run">The timeline run builder.</param>
+    /// <param name="artifactId">The artifact identifier.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
+    /// <param name="containerName">The blob container, created if it does not exist.</param>
+    /// <param name="path">The blob path inside the container.</param>
+    /// <param name="data">The blob payload.</param>
+    /// <param name="metadata">Optional blob metadata.</param>
+    /// <returns>The builder for fluent chaining.</returns>
+    public static ITimelineRunBuilder AddBlobArtifact(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, StorageAccountIdentifier identifier, string containerName, string path, byte[] data, Dictionary<string, string>? metadata)
+    {
+        return run.AddArtifact(artifactId, new StorageAccountBlobArtifactReference(identifier, containerName, path), new StorageAccountBlobArtifactData(data, metadata ?? []));
+    }
+
     // ── Typed TimelineRun assertion handles ──────────────────────────────────
 
     /// <summary>

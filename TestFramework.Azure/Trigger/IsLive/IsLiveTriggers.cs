@@ -332,8 +332,7 @@ internal sealed class StorageAccountBlobIsLiveTrigger(StorageAccountIdentifier i
     public override async Task<AzureIsLiveResult?> Execute(RunContext context)
     {
         AlivenessLevel currentAlivenessLevel = GetAlivenessLevel(context.Variables);
-        IBlobContainerAdapter container = context.Services.GetAzureComponentFactory()
-            .Blob.CreateContainer(AzureResources.For<StorageAccountConfig>(context, identifier));
+        IBlobContainerAdapter container = StorageAccount.Blob.StorageAccountBlobArtifactReference.OpenContainer(context, identifier, null);
         if (currentAlivenessLevel == AlivenessLevel.Resource)
         {
             await container.ValidateConnectionAsync(context.Deadline.Token);

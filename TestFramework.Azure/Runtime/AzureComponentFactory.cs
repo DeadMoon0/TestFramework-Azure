@@ -31,7 +31,7 @@ internal interface IAzureComponentFactory
 
 internal interface IBlobComponentFactory
 {
-    IBlobContainerAdapter CreateContainer(Resolved<StorageAccountConfig> account);
+    IBlobContainerAdapter CreateContainer(Resolved<StorageAccountConfig> account, string containerName);
 }
 
 internal interface IBlobContainerAdapter
@@ -45,6 +45,7 @@ internal interface IBlobContainerAdapter
     Task DeleteBlobAsync(string path, CancellationToken cancellationToken);
     Task UploadBlobAsync(string path, byte[] data, IReadOnlyDictionary<string, string> metadata, CancellationToken cancellationToken);
     Task<BlobReadResponse> ReadBlobAsync(string path, CancellationToken cancellationToken);
+    IAsyncEnumerable<string> ListBlobNamesAsync(string prefix, CancellationToken cancellationToken);
 }
 
 internal readonly record struct BlobReadResponse(bool Found, byte[]? Data, IReadOnlyDictionary<string, string>? Metadata);
@@ -193,11 +194,11 @@ internal sealed class DefaultAzureComponentFactory : IAzureComponentFactory
 
     private sealed class DefaultBlobComponentFactory(AzureClientCache clientCache) : IBlobComponentFactory
     {
-        public IBlobContainerAdapter CreateContainer(Resolved<StorageAccountConfig> account)
+        public IBlobContainerAdapter CreateContainer(Resolved<StorageAccountConfig> account, string containerName)
         {
             StorageAccountConfig config = account.Value;
             BlobServiceClient client = clientCache.GetOrAdd(config.ConnectionString, () => new BlobServiceClient(config.ConnectionString));
-            BlobContainerClient container = client.GetBlobContainerClient(config.BlobContainerNameRequired);
+            BlobContainerClient container = client.GetBlobContainerClient(containerName);
             return new DefaultBlobContainerAdapter(client, container);
         }
     }
@@ -240,6 +241,14 @@ internal sealed class DefaultAzureComponentFactory : IAzureComponentFactory
             BlobDownloadResult content = (await blob.DownloadContentAsync(cancellationToken)).Value;
             BlobProperties properties = (await blob.GetPropertiesAsync(cancellationToken: cancellationToken)).Value;
             return new BlobReadResponse(true, content.Content.ToArray(), new Dictionary<string, string>(properties.Metadata));
+        }
+
+        public async IAsyncEnumerable<string> ListBlobNamesAsync(string prefix, [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await foreach (BlobItem item in container.GetBlobsAsync(prefix: prefix, cancellationToken: cancellationToken))
+            {
+                yield return item.Name;
+            }
         }
     }
 

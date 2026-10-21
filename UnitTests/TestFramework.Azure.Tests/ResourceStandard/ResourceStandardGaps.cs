@@ -15,27 +15,9 @@ internal static class ResourceStandardGaps
 {
     public static IReadOnlyDictionary<string, string> Open { get; } = new Dictionary<string, string>
     {
-        // Step 2 - blob addressing per container and a blob finder
-        ["Blob.Finder: AzureExt.ArtifactFinder.StorageAccount.BlobQuery is missing"] = "step 2",
-        ["Blob.Reference: the unit cannot be named per call ('containerName')"] = "step 2",
-        ["Blob.Seed: the unit cannot be named per call ('containerName')"] = "step 2",
-
-        // Step 4 - received messages on par with sent ones
-        ["ServiceBusReceivedMessageContext: GetApplicationProperties is missing although the sent message has it"] = "step 4",
-        ["ServiceBusReceivedMessageContext: GetContentType is missing although the sent message has it"] = "step 4",
-        ["ServiceBusReceivedMessageContext: GetReplyTo is missing although the sent message has it"] = "step 4",
-        ["ServiceBusReceivedMessageContext: GetReplyToSessionId is missing although the sent message has it"] = "step 4",
-        ["ServiceBusReceivedMessageContext: GetScheduledEnqueueTime is missing although the sent message has it"] = "step 4",
-        ["ServiceBusReceivedMessageContext: GetSessionId is missing although the sent message has it"] = "step 4",
-        ["ServiceBusReceivedMessageContext: GetSubject is missing although the sent message has it"] = "step 4",
-        ["ServiceBusReceivedMessageContext: GetTo is missing although the sent message has it"] = "step 4",
-
-        // Step 5 - finders and references take run values and constants
-        ["Blob.Reference: no overload takes constant keys"] = "step 5",
+        // Step 5 - finders take run values
         ["SqlDatabase.Finder: no overload takes every key as a run value"] = "step 5",
-        ["SqlDatabase.Reference: no overload takes constant keys"] = "step 5",
         ["Table.Finder: no overload takes every key as a run value"] = "step 5",
-        ["Table.Reference: no overload takes constant keys"] = "step 5",
 
         // Step 6 - seeding derives keys from the data
         ["SqlDatabase.Seed: keys are passed although the data carries them"] = "step 6",

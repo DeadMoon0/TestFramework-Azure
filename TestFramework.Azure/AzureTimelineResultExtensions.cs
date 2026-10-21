@@ -377,6 +377,54 @@ public static class AzureTimelineResultExtensions
         => builder.BindResultProperty(x => x.Message.Body, identifier);
 
     /// <summary>
+    /// Binds the received Service Bus session id into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetSessionId(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x.Message.SessionId, identifier);
+
+    /// <summary>
+    /// Binds the received Service Bus subject into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetSubject(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x.Message.Subject, identifier);
+
+    /// <summary>
+    /// Binds the received Service Bus content type into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetContentType(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x.Message.ContentType, identifier);
+
+    /// <summary>
+    /// Binds the received Service Bus reply-to address into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetReplyTo(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x.Message.ReplyTo, identifier);
+
+    /// <summary>
+    /// Binds the received Service Bus reply-to session id into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetReplyToSessionId(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x.Message.ReplyToSessionId, identifier);
+
+    /// <summary>
+    /// Binds the received Service Bus destination into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetTo(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x.Message.To, identifier);
+
+    /// <summary>
+    /// Binds the received Service Bus application properties into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetApplicationProperties(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x.Message.ApplicationProperties, identifier);
+
+    /// <summary>
+    /// Binds the received Service Bus scheduled enqueue time into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<ServiceBusReceivedMessageContext> GetScheduledEnqueueTime(this ITimelineBuilderModifier<ServiceBusReceivedMessageContext> builder, VariableIdentifier identifier)
+        => builder.BindResultProperty(x => x.Message.ScheduledEnqueueTime, identifier);
+
+    /// <summary>
     /// Binds the full Azure liveness probe result into a variable.
     /// </summary>
     public static ITimelineBuilderModifier<Trigger.IsLive.AzureIsLiveResult> GetProbeResult(this ITimelineBuilderModifier<Trigger.IsLive.AzureIsLiveResult> builder, VariableIdentifier identifier)

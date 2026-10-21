@@ -166,7 +166,7 @@ public class AzureSurfaceTests
 
     private sealed class StubBlobFactory : IBlobComponentFactory
     {
-        public IBlobContainerAdapter CreateContainer(Resolved<Configuration.SpecificConfigs.StorageAccountConfig> account) => throw new NotSupportedException();
+        public IBlobContainerAdapter CreateContainer(Resolved<Configuration.SpecificConfigs.StorageAccountConfig> account, string containerName) => throw new NotSupportedException();
     }
 
     private sealed class StubTableFactory : ITableComponentFactory

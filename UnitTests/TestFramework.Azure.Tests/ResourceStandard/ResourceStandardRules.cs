@@ -43,7 +43,7 @@ internal static class ResourceStandardRules
 
     /// <summary>
     /// References and finders take every key as a run value, so a per-run name needs no string building outside
-    /// the timeline; references also take constants, so a fixed name needs no <c>Var.Const</c>.
+    /// the timeline. Constants need no overload of their own: a plain value converts to a run value implicitly.
     /// </summary>
     public static IEnumerable<string> RunValues()
     {
@@ -55,9 +55,6 @@ internal static class ResourceStandardRules
 
             if (!overloads.Any(method => Keys(method).All(parameter => AzureSurface.IsRunValue(parameter.ParameterType))))
                 yield return $"{kind}.{capability}: no overload takes every key as a run value";
-
-            if (capability == Capability.Reference && !overloads.Any(method => Keys(method).All(parameter => !AzureSurface.IsRunValue(parameter.ParameterType))))
-                yield return $"{kind}.{capability}: no overload takes constant keys";
         }
     }
 

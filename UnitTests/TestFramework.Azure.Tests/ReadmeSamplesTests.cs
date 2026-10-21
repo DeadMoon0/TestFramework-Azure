@@ -532,7 +532,7 @@ public class ReadmeSamplesTests
 
     private sealed class NotSupportedBlobFactory : IBlobComponentFactory
     {
-        public IBlobContainerAdapter CreateContainer(Resolved<StorageAccountConfig> account) => throw new NotSupportedException();
+        public IBlobContainerAdapter CreateContainer(Resolved<StorageAccountConfig> account, string containerName) => throw new NotSupportedException();
     }
 
     private sealed class NotSupportedTableFactory : ITableComponentFactory

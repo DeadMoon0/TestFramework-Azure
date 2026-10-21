@@ -225,6 +225,18 @@ public static class AzureExt
         {
             return new StorageAccountBlobArtifactReference(identifier, path);
         }
+
+        /// <summary>
+        /// Creates a reference to a blob inside a named blob container of the account.
+        /// </summary>
+        /// <param name="identifier">The Storage Account identifier.</param>
+        /// <param name="containerName">The blob container name variable.</param>
+        /// <param name="path">The blob path variable.</param>
+        /// <returns>A blob artifact reference.</returns>
+        public StorageAccountBlobArtifactReference BlobRef(StorageAccountIdentifier identifier, VariableReference<string> containerName, VariableReference<string> path)
+        {
+            return new StorageAccountBlobArtifactReference(identifier, containerName, path);
+        }
     }
 
     /// <summary>
@@ -289,6 +301,30 @@ public static class AzureExt
         public StorageAccountTableEntityArtifactQueryFinder<T> TableQuery<T>(StorageAccountIdentifier identifier, VariableReference<string> tableName, string filter) where T : class, ITableEntity
         {
             return new StorageAccountTableEntityArtifactQueryFinder<T>(identifier, tableName, filter);
+        }
+
+        /// <summary>
+        /// Creates a blob query finder that returns references for every blob under a path prefix in the account's
+        /// configured container.
+        /// </summary>
+        /// <param name="identifier">The Storage Account identifier.</param>
+        /// <param name="prefix">The path prefix variable; an empty prefix matches every blob.</param>
+        /// <returns>A blob query finder.</returns>
+        public StorageAccountBlobArtifactQueryFinder BlobQuery(StorageAccountIdentifier identifier, VariableReference<string> prefix)
+        {
+            return new StorageAccountBlobArtifactQueryFinder(identifier, null, prefix);
+        }
+
+        /// <summary>
+        /// Creates a blob query finder that returns references for every blob under a path prefix in a named container.
+        /// </summary>
+        /// <param name="identifier">The Storage Account identifier.</param>
+        /// <param name="containerName">The blob container name variable.</param>
+        /// <param name="prefix">The path prefix variable; an empty prefix matches every blob.</param>
+        /// <returns>A blob query finder.</returns>
+        public StorageAccountBlobArtifactQueryFinder BlobQuery(StorageAccountIdentifier identifier, VariableReference<string> containerName, VariableReference<string> prefix)
+        {
+            return new StorageAccountBlobArtifactQueryFinder(identifier, containerName, prefix);
         }
     }
 
