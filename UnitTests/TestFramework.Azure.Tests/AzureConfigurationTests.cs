@@ -2782,6 +2782,24 @@ public class AzureConfigurationTests
     }
 
     [Fact]
+    public async Task A_table_query_filters_by_a_value_the_run_supplies()
+    {
+        FakeTableAdapter table = new();
+        RuntimeContext runtime = RuntimeContext.Create(services =>
+        {
+            services.Declare("storage", new StorageAccountConfig { ConnectionString = "UseDevelopmentStorage=true" });
+            services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { TableFactory = new FakeTableComponentFactory(table) });
+        });
+        runtime.VariableStore.SetVariable("customerId", "c-42");
+
+        await AzureExt.ArtifactFinder.StorageAccount
+            .TableQuery<TestTableEntity>("storage", "orders", Var.Ref<string>("customerId").Transform(id => $"PartitionKey eq '{id}'"))
+            .FindMultiAsync(runtime.Context);
+
+        Assert.Equal("PartitionKey eq 'c-42'", table.LastFilter);
+    }
+
+    [Fact]
     public async Task ServiceBusCreateTempSubscriptionStep_UsesUnifiedFactoryAdministration()
     {
         FakeServiceBusAdministrationAdapter administration = new();

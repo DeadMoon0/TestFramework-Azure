@@ -235,15 +235,18 @@ public static class AzureArtifactExtension
     /// <summary>
     /// Registers a SQL artifact for timeline setup and cleanup.
     /// </summary>
+    /// <remarks>
+    /// The row's key is read from the row as EF Core's model defines it, once the row is written - so a key the
+    /// database generates is the key the artifact is read back and cleaned up by.
+    /// </remarks>
     /// <typeparam name="T">The row entity type.</typeparam>
     /// <param name="run">The timeline run builder.</param>
     /// <param name="artifactId">The artifact identifier.</param>
-    /// <param name="dbIdentifier">The SQL database identifier.</param>
+    /// <param name="identifier">The SQL database identifier.</param>
     /// <param name="row">The row to insert or update during setup.</param>
-    /// <param name="primaryKeyValues">Primary key values used to resolve the row later.</param>
     /// <returns>The builder for fluent chaining.</returns>
-    public static ITimelineRunBuilder AddSqlDatabaseArtifact<T>(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, SqlDatabaseIdentifier dbIdentifier, T row, params VariableReference<string>[] primaryKeyValues) where T : class
-        => run.AddArtifact(artifactId, new SqlDatabaseRowArtifactReference<T>(dbIdentifier, primaryKeyValues), new SqlDatabaseRowArtifactData<T>(row));
+    public static ITimelineRunBuilder AddSqlDatabaseArtifact<T>(this ITimelineRunBuilder run, ArtifactIdentifier artifactId, SqlDatabaseIdentifier identifier, T row) where T : class
+        => run.AddArtifact(artifactId, new SqlDatabaseRowArtifactReference<T>(identifier), new SqlDatabaseRowArtifactData<T>(row));
 
     /// <summary>
     /// Returns an assertion handle for a SQL artifact in a completed run.

@@ -17,14 +17,34 @@ namespace TestFramework.Azure.DB.SqlDatabase;
 /// Finds SQL row artifacts by executing an EF Core query.
 /// </summary>
 /// <typeparam name="TRow">The row entity type returned by the query.</typeparam>
-/// <param name="dbIdentifier">The SQL database identifier.</param>
-/// <param name="queryModifier">A delegate that shapes the query before execution.</param>
-public class SqlDatabaseRowArtifactQueryFinder<TRow>(
-    SqlDatabaseIdentifier dbIdentifier,
-    Func<IQueryable<TRow>, IQueryable<TRow>> queryModifier)
+public class SqlDatabaseRowArtifactQueryFinder<TRow>
     : ArtifactFinder<SqlDatabaseRowArtifactDescriber<TRow>, SqlDatabaseRowArtifactData<TRow>, SqlDatabaseRowArtifactReference<TRow>>
     where TRow : class
 {
+    private readonly SqlDatabaseIdentifier dbIdentifier;
+    private readonly VariableReference<Func<IQueryable<TRow>, IQueryable<TRow>>> query;
+
+    /// <summary>
+    /// Initializes a finder from a fixed query.
+    /// </summary>
+    /// <param name="identifier">The SQL database identifier.</param>
+    /// <param name="queryModifier">A delegate that shapes the query before execution.</param>
+    public SqlDatabaseRowArtifactQueryFinder(SqlDatabaseIdentifier identifier, Func<IQueryable<TRow>, IQueryable<TRow>> queryModifier)
+        : this(identifier, Var.Const(queryModifier))
+    {
+    }
+
+    /// <summary>
+    /// Initializes a finder from a query the run supplies, so it can be built from run values with <c>Transform</c>.
+    /// </summary>
+    /// <param name="identifier">The SQL database identifier.</param>
+    /// <param name="query">The variable holding the delegate that shapes the query before execution.</param>
+    public SqlDatabaseRowArtifactQueryFinder(SqlDatabaseIdentifier identifier, VariableReference<Func<IQueryable<TRow>, IQueryable<TRow>>> query)
+    {
+        dbIdentifier = identifier;
+        this.query = query;
+    }
+
     /// <summary>
     /// Finds the first matching SQL row.
     /// </summary>
@@ -37,7 +57,7 @@ public class SqlDatabaseRowArtifactQueryFinder<TRow>(
         await using DbContext dbContext = resolver.Resolve(context, dbIdentifier);
         await resolver.EnsureReadyAsync(context, dbContext, dbIdentifier);
 
-        TRow? entity = await queryModifier(dbContext.Set<TRow>()).FirstOrDefaultAsync(context.Deadline.Token);
+        TRow? entity = await query.GetRequiredValue(context.Variables)(dbContext.Set<TRow>()).FirstOrDefaultAsync(context.Deadline.Token);
         if (entity is null) return null;
 
         SqlDatabaseRowArtifactReference<TRow> reference = BuildReference(dbContext, entity);
@@ -53,7 +73,7 @@ public class SqlDatabaseRowArtifactQueryFinder<TRow>(
         await using DbContext dbContext = resolver.Resolve(context, dbIdentifier);
         await resolver.EnsureReadyAsync(context, dbContext, dbIdentifier);
 
-        List<TRow> entities = await queryModifier(dbContext.Set<TRow>()).ToListAsync(context.Deadline.Token);
+        List<TRow> entities = await query.GetRequiredValue(context.Variables)(dbContext.Set<TRow>()).ToListAsync(context.Deadline.Token);
 
         List<ArtifactFinderResult> results = entities
             .Select(entity => new ArtifactFinderResult(BuildReference(dbContext, entity)))
@@ -64,22 +84,7 @@ public class SqlDatabaseRowArtifactQueryFinder<TRow>(
 
     private SqlDatabaseRowArtifactReference<TRow> BuildReference(DbContext dbContext, TRow entity)
     {
-        var entityType = dbContext.Model.FindEntityType(typeof(TRow))
-            ?? throw new TestFramework.Core.Exceptions.FrameworkConfigurationException($"Entity type '{typeof(TRow).Name}' is not registered in the DbContext.");
-
-        var keyProperties = entityType.FindPrimaryKey()?.Properties
-            ?? throw new TestFramework.Core.Exceptions.FrameworkConfigurationException($"No primary key defined for entity '{typeof(TRow).Name}'.");
-
-        // Extract key values as strings from the entity
-        string[] pkStringValues = keyProperties
-            .Select(prop =>
-            {
-                object? value = prop.PropertyInfo?.GetValue(entity)
-                    ?? throw new TestFramework.Core.Exceptions.FrameworkStateException($"Cannot read key property '{prop.Name}' from entity '{typeof(TRow).Name}'.");
-                return Convert.ToString(value) ?? throw new TestFramework.Core.Exceptions.FrameworkStateException($"Key property '{prop.Name}' returned null.");
-            })
-            .ToArray();
-
+        string[] pkStringValues = SqlDatabaseRowArtifactReference<TRow>.KeyValuesOf(dbContext, entity);
         VariableReference<string>[] pkRefs = pkStringValues.Select(v => Var.Const(v)).ToArray();
 
         SqlDatabaseRowArtifactReference<TRow> reference = new SqlDatabaseRowArtifactReference<TRow>(dbIdentifier, pkRefs);

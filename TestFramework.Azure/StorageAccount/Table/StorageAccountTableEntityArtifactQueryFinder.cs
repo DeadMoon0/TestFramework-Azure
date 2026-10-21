@@ -21,8 +21,8 @@ namespace TestFramework.Azure.StorageAccount.Table;
 /// <typeparam name="T">The table entity type returned by the query.</typeparam>
 /// <param name="identifier">The Storage Account identifier.</param>
 /// <param name="tableName">The table name variable.</param>
-/// <param name="filter">The Azure Table filter expression.</param>
-public class StorageAccountTableEntityArtifactQueryFinder<T>(StorageAccountIdentifier identifier, VariableReference<string> tableName, string filter)
+/// <param name="filter">The Azure Table filter expression variable.</param>
+public class StorageAccountTableEntityArtifactQueryFinder<T>(StorageAccountIdentifier identifier, VariableReference<string> tableName, VariableReference<string> filter)
     : ArtifactFinder<StorageAccountTableEntityArtifactDescriber<T>, StorageAccountTableEntityArtifactData<T>, StorageAccountTableEntityArtifactReference<T>>
     where T : class, ITableEntity
 {
@@ -34,7 +34,7 @@ public class StorageAccountTableEntityArtifactQueryFinder<T>(StorageAccountIdent
         ITableAdapter tableClient = context.Services.GetAzureComponentFactory()
             .Table.CreateTable(AzureResources.For<StorageAccountConfig>(context, identifier), tableName.GetRequiredValue(context.Variables));
 
-        await foreach (T entity in tableClient.QueryEntitiesAsync<T>(filter, context.Deadline.Token))
+        await foreach (T entity in tableClient.QueryEntitiesAsync<T>(filter.GetRequiredValue(context.Variables), context.Deadline.Token))
         {
             return new ArtifactFinderResult(new StorageAccountTableEntityArtifactReference<T>(identifier, tableName, entity.PartitionKey, entity.RowKey));
         }
@@ -51,7 +51,7 @@ public class StorageAccountTableEntityArtifactQueryFinder<T>(StorageAccountIdent
             .Table.CreateTable(AzureResources.For<StorageAccountConfig>(context, identifier), tableName.GetRequiredValue(context.Variables));
 
         List<ArtifactFinderResult> data = [];
-        await foreach (T entity in tableClient.QueryEntitiesAsync<T>(filter, context.Deadline.Token))
+        await foreach (T entity in tableClient.QueryEntitiesAsync<T>(filter.GetRequiredValue(context.Variables), context.Deadline.Token))
         {
             data.Add(new ArtifactFinderResult(new StorageAccountTableEntityArtifactReference<T>(identifier, tableName, entity.PartitionKey, entity.RowKey)));
         }

@@ -15,16 +15,7 @@ internal static class ResourceStandardGaps
 {
     public static IReadOnlyDictionary<string, string> Open { get; } = new Dictionary<string, string>
     {
-        // Step 5 - finders take run values
-        ["SqlDatabase.Finder: no overload takes every key as a run value"] = "step 5",
-        ["Table.Finder: no overload takes every key as a run value"] = "step 5",
-
-        // Step 6 - seeding derives keys from the data
-        ["SqlDatabase.Seed: keys are passed although the data carries them"] = "step 6",
-
         // Step 7 - naming unification
-        ["AzureExt.ArtifactFinder.DB.CosmosDbQuery: 'dbIdentifier' should be 'identifier'"] = "step 7",
-        ["AzureExt.ArtifactFinder.DB.SqlDatabaseQuery: 'dbIdentifier' should be 'identifier'"] = "step 7",
         ["AzureIsLiveResult: GetResult is missing"] = "step 7",
         ["Blob.ValueAccessor: handle.Value is missing"] = "step 7",
         ["CosmosDb.Seed: run.AddCosmosDbArtifact is missing"] = "step 7",
@@ -50,7 +41,6 @@ internal static class ResourceStandardGaps
         ["run.AddCosmosDbItemArtifact is not placed in the contract"] = "step 7",
         ["run.AddCosmosDbItemArtifact: 'dbIdentifier' should be 'identifier'"] = "step 7",
         ["run.AddCosmosDbItemArtifact: 'identifier' should be 'artifactId'"] = "step 7",
-        ["run.AddSqlDatabaseArtifact: 'dbIdentifier' should be 'identifier'"] = "step 7",
         ["run.AddTableEntityArtifact is not placed in the contract"] = "step 7",
         ["run.AddTableEntityArtifact: 'storageAccountId' should be 'identifier'"] = "step 7",
         ["run.BlobArtifact: 'identifier' should be 'artifactId'"] = "step 7",

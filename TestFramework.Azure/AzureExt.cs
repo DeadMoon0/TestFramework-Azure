@@ -264,24 +264,40 @@ public static class AzureExt
         /// Creates a Cosmos DB query finder that returns references for matching items.
         /// </summary>
         /// <typeparam name="TItem">The item type returned by the query.</typeparam>
-        /// <param name="dbIdentifier">The Cosmos container identifier.</param>
+        /// <param name="identifier">The Cosmos container identifier.</param>
         /// <param name="query">The query definition variable.</param>
         /// <returns>A Cosmos query finder.</returns>
-        public CosmosDbItemArtifactQueryFinder<TItem> CosmosDbQuery<TItem>(CosmosDbIdentifier dbIdentifier, VariableReference<QueryDefinition> query)
+        public CosmosDbItemArtifactQueryFinder<TItem> CosmosDbQuery<TItem>(CosmosDbIdentifier identifier, VariableReference<QueryDefinition> query)
         {
-            return new CosmosDbItemArtifactQueryFinder<TItem>(dbIdentifier, query);
+            return new CosmosDbItemArtifactQueryFinder<TItem>(identifier, query);
         }
 
         /// <summary>
         /// Creates an EF Core query finder that returns references for matching SQL rows.
         /// </summary>
         /// <typeparam name="TRow">The entity type returned by the query.</typeparam>
-        /// <param name="dbIdentifier">The SQL database identifier.</param>
+        /// <param name="identifier">The SQL database identifier.</param>
         /// <param name="queryModifier">A delegate that shapes the EF Core query.</param>
         /// <returns>A SQL query finder.</returns>
-        public SqlDatabaseRowArtifactQueryFinder<TRow> SqlDatabaseQuery<TRow>(SqlDatabaseIdentifier dbIdentifier, Func<IQueryable<TRow>, IQueryable<TRow>> queryModifier) where TRow : class
+        public SqlDatabaseRowArtifactQueryFinder<TRow> SqlDatabaseQuery<TRow>(SqlDatabaseIdentifier identifier, Func<IQueryable<TRow>, IQueryable<TRow>> queryModifier) where TRow : class
         {
-            return new SqlDatabaseRowArtifactQueryFinder<TRow>(dbIdentifier, queryModifier);
+            return new SqlDatabaseRowArtifactQueryFinder<TRow>(identifier, queryModifier);
+        }
+
+        /// <summary>
+        /// Creates an EF Core query finder whose query the run supplies, so it can depend on run values.
+        /// </summary>
+        /// <remarks>
+        /// Build the query from a run value with <c>Transform</c>, for example
+        /// <c>Var.Ref&lt;string&gt;("orderId").Transform(id => (Func&lt;IQueryable&lt;Order&gt;, IQueryable&lt;Order&gt;&gt;)(rows => rows.Where(row => row.Id == id)))</c>.
+        /// </remarks>
+        /// <typeparam name="TRow">The entity type returned by the query.</typeparam>
+        /// <param name="identifier">The SQL database identifier.</param>
+        /// <param name="query">The variable holding the delegate that shapes the EF Core query.</param>
+        /// <returns>A SQL query finder.</returns>
+        public SqlDatabaseRowArtifactQueryFinder<TRow> SqlDatabaseQuery<TRow>(SqlDatabaseIdentifier identifier, VariableReference<Func<IQueryable<TRow>, IQueryable<TRow>>> query) where TRow : class
+        {
+            return new SqlDatabaseRowArtifactQueryFinder<TRow>(identifier, query);
         }
     }
 
@@ -296,9 +312,9 @@ public static class AzureExt
         /// <typeparam name="T">The table entity type.</typeparam>
         /// <param name="identifier">The Storage Account identifier.</param>
         /// <param name="tableName">The table name variable.</param>
-        /// <param name="filter">The Azure Table filter expression.</param>
+        /// <param name="filter">The Azure Table filter expression variable.</param>
         /// <returns>A table query finder.</returns>
-        public StorageAccountTableEntityArtifactQueryFinder<T> TableQuery<T>(StorageAccountIdentifier identifier, VariableReference<string> tableName, string filter) where T : class, ITableEntity
+        public StorageAccountTableEntityArtifactQueryFinder<T> TableQuery<T>(StorageAccountIdentifier identifier, VariableReference<string> tableName, VariableReference<string> filter) where T : class, ITableEntity
         {
             return new StorageAccountTableEntityArtifactQueryFinder<T>(identifier, tableName, filter);
         }

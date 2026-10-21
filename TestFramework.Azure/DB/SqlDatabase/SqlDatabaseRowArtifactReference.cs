@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TestFramework.Azure.Identifier;
@@ -21,6 +22,12 @@ public class SqlDatabaseRowArtifactReference<TRow> : ArtifactReference<SqlDataba
 {
     private readonly VariableReference<string>[] _primaryKeyValues;
     private string[] _pinnedPKValues = [];
+
+    /// <summary>
+    /// Whether the key comes from the seeded row rather than from the caller - known once the row is written, which
+    /// also covers a key the database generates.
+    /// </summary>
+    internal bool DerivesKeys { get; }
 
     /// <summary>
     /// The SQL database identifier used to resolve the backing <c>DbContext</c>.
@@ -46,10 +53,27 @@ public class SqlDatabaseRowArtifactReference<TRow> : ArtifactReference<SqlDataba
     }
 
     /// <summary>
+    /// Initializes a reference whose key is read from the row it seeds.
+    /// </summary>
+    /// <param name="dbIdentifier">The SQL database identifier.</param>
+    internal SqlDatabaseRowArtifactReference(SqlDatabaseIdentifier dbIdentifier)
+    {
+        DbIdentifier = dbIdentifier;
+        _primaryKeyValues = [];
+        DerivesKeys = true;
+
+        // The seed writes the row and learns its key in the same step, so cleanup can always address it.
+        CanDeconstruct = true;
+    }
+
+    /// <summary>
     /// Pins the reference to concrete primary key values.
     /// </summary>
     public override void OnPinReference(RunContext context)
     {
+        // A derived key is pinned by the seed that wrote the row; there are no variables to resolve.
+        if (DerivesKeys) return;
+
         _pinnedPKValues = _primaryKeyValues
             .Select(v => v.GetRequiredValue(context.Variables))
             .ToArray();
@@ -66,6 +90,10 @@ public class SqlDatabaseRowArtifactReference<TRow> : ArtifactReference<SqlDataba
 
     internal string[] GetPrimaryKeyValues(VariableStore variableStore)
     {
+        if (DerivesKeys && _pinnedPKValues.Length == 0)
+            throw new TestFramework.Core.Exceptions.FrameworkStateException(
+                $"The key of the seeded '{typeof(TRow).Name}' row is read from the row when it is written, and it has not been written yet.");
+
         if (IsPinned || _pinnedPKValues.Length > 0) return _pinnedPKValues;
         return _primaryKeyValues.Select(v => v.GetRequiredValue(variableStore)).ToArray();
     }
@@ -78,6 +106,41 @@ public class SqlDatabaseRowArtifactReference<TRow> : ArtifactReference<SqlDataba
     internal void PinWithValues(string[] values)
     {
         _pinnedPKValues = values;
+    }
+
+    /// <summary>
+    /// A run-scoped copy; a derived key belongs to the run that wrote the row, so the copy starts without one.
+    /// </summary>
+    public override ArtifactReferenceGeneric CloneForRun()
+    {
+        SqlDatabaseRowArtifactReference<TRow> clone = (SqlDatabaseRowArtifactReference<TRow>)base.CloneForRun();
+        if (DerivesKeys)
+            clone._pinnedPKValues = [];
+
+        return clone;
+    }
+
+    /// <summary>
+    /// The row's primary key, in key order, as EF Core's model defines it.
+    /// </summary>
+    internal static object[] TypedKeyValuesOf(DbContext dbContext, TRow row) =>
+        [.. KeyProperties(dbContext).Select(property => property.PropertyInfo?.GetValue(row)
+            ?? throw new TestFramework.Core.Exceptions.FrameworkStateException($"Cannot read key property '{property.Name}' from entity '{typeof(TRow).Name}'."))];
+
+    /// <summary>
+    /// The row's primary key as the strings a reference is pinned with.
+    /// </summary>
+    internal static string[] KeyValuesOf(DbContext dbContext, TRow row) =>
+        [.. TypedKeyValuesOf(dbContext, row).Select(value => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)
+            ?? throw new TestFramework.Core.Exceptions.FrameworkStateException($"A key property of '{typeof(TRow).Name}' returned null."))];
+
+    private static IReadOnlyList<Microsoft.EntityFrameworkCore.Metadata.IProperty> KeyProperties(DbContext dbContext)
+    {
+        var entityType = dbContext.Model.FindEntityType(typeof(TRow))
+            ?? throw new TestFramework.Core.Exceptions.FrameworkConfigurationException($"Entity type '{typeof(TRow).Name}' is not registered in the DbContext.");
+
+        return entityType.FindPrimaryKey()?.Properties
+            ?? throw new TestFramework.Core.Exceptions.FrameworkConfigurationException($"No primary key defined for entity '{typeof(TRow).Name}'.");
     }
 
     /// <summary>
@@ -109,12 +172,7 @@ public class SqlDatabaseRowArtifactReference<TRow> : ArtifactReference<SqlDataba
     internal object[] GetTypedKeyValues(DbContext dbContext, VariableStore variableStore)
     {
         string[] rawValues = GetPrimaryKeyValues(variableStore);
-
-        var entityType = dbContext.Model.FindEntityType(typeof(TRow))
-            ?? throw new TestFramework.Core.Exceptions.FrameworkConfigurationException($"Entity type '{typeof(TRow).Name}' is not registered in the DbContext.");
-
-        var keyProperties = entityType.FindPrimaryKey()?.Properties
-            ?? throw new TestFramework.Core.Exceptions.FrameworkConfigurationException($"No primary key defined for entity '{typeof(TRow).Name}'.");
+        IReadOnlyList<Microsoft.EntityFrameworkCore.Metadata.IProperty> keyProperties = KeyProperties(dbContext);
 
         if (rawValues.Length != keyProperties.Count)
             throw new TestFramework.Core.Exceptions.FrameworkConfigurationException(

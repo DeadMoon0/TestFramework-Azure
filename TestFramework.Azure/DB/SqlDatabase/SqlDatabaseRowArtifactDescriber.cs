@@ -77,7 +77,9 @@ public class SqlDatabaseRowArtifactDescriber<TRow> : ArtifactDescriber<SqlDataba
         await using DbContext dbContext = resolver.Resolve(context, reference.DbIdentifier);
         await resolver.EnsureReadyAsync(context, dbContext, reference.DbIdentifier);
 
-        object[] keyValues = reference.GetTypedKeyValues(dbContext, context.Variables);
+        object[] keyValues = reference.DerivesKeys
+            ? SqlDatabaseRowArtifactReference<TRow>.TypedKeyValuesOf(dbContext, data.Row)
+            : reference.GetTypedKeyValues(dbContext, context.Variables);
 
         TRow? existing = await dbContext.Set<TRow>().FindAsync(keyValues, context.Deadline.Token);
         if (existing is not null)
@@ -94,6 +96,13 @@ public class SqlDatabaseRowArtifactDescriber<TRow> : ArtifactDescriber<SqlDataba
         }
 
         await dbContext.SaveChangesAsync(context.Deadline.Token);
+
+        // Read after the save, so a key the database generated is the key cleanup deletes by.
+        if (reference.DerivesKeys)
+        {
+            reference.PinWithValues(SqlDatabaseRowArtifactReference<TRow>.KeyValuesOf(dbContext, data.Row));
+            keyValues = SqlDatabaseRowArtifactReference<TRow>.TypedKeyValuesOf(dbContext, data.Row);
+        }
 
         // Detach after save so the entity is not tracked between test stages
         dbContext.Entry(data.Row).State = EntityState.Detached;
