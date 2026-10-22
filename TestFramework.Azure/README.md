@@ -457,6 +457,7 @@ A step's timeout is the budget for anything it waits on. Inside it, these fixed 
 | What | Value |
 |---|---|
 | Pause between two reads of a Logic App's run history | 1 s |
+| Pause between two looks for a blob, entity, item or row an `Appeared` event waits for | 0.5 s |
 | Pause between two looks at a Cosmos database or container that schema setup created | 1 s |
 | Total wait for that database or container to become readable | 30 s |
 | One Cosmos schema request | 20 s |
