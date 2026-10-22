@@ -2693,6 +2693,43 @@ public class AzureConfigurationTests
         Assert.Null(await AzureExt.ArtifactFinder.StorageAccount.BlobQuery("storage", "slips/").FindAsync(runtime.Context));
     }
 
+    [Fact]
+    public async Task A_blob_that_appears_later_is_waited_for_and_what_it_holds_is_returned()
+    {
+        FakeBlobContainerAdapter container = new() { ReadResponse = new BlobReadResponse(true, Encoding.UTF8.GetBytes("arrived"), null) };
+        container.UpcomingReads.Enqueue(new BlobReadResponse(false, null, null));
+        container.UpcomingReads.Enqueue(new BlobReadResponse(false, null, null));
+        RuntimeContext runtime = BlobRuntime(container);
+
+        var appeared = await AzureExt.Event.Blob.Appeared("storage", "archives", "out/result.zip").DoEventPolling(runtime.Context);
+
+        Assert.Equal("arrived", Encoding.UTF8.GetString(appeared!.Data.Data));
+        Assert.Empty(container.UpcomingReads);
+        Assert.All(container.OpenedContainers, opened => Assert.Equal("archives", opened));
+    }
+
+    [Fact]
+    public void An_appearance_wait_asks_the_environment_for_the_resource_it_watches()
+    {
+        (string Kind, string Identifier)[] asked =
+        [
+            Requirement(AzureExt.Event.Blob.Appeared("storage", "a.txt")),
+            Requirement(AzureExt.Event.Table.Appeared<TestTableEntity>("storage", "orders", "p", "r")),
+            Requirement(AzureExt.Event.CosmosDb.Appeared<object>("cosmos", "id", Var.Const(new PartitionKey("p")))),
+            Requirement(AzureExt.Event.SqlDatabase.Appeared<object>("sql", "1")),
+        ];
+
+        Assert.Equal(
+            [(AzureResourceKinds.StorageAccount, "storage"), (AzureResourceKinds.StorageAccount, "storage"), (AzureResourceKinds.CosmosDb, "cosmos"), (AzureResourceKinds.SqlDatabase, "sql")],
+            asked);
+
+        static (string, string) Requirement(TestFramework.Core.Environment.IHasEnvironmentRequirements step)
+        {
+            TestFramework.Core.Environment.EnvironmentRequirement requirement = Assert.Single(step.GetEnvironmentRequirements(null!));
+            return (requirement.ResourceKind, requirement.ResourceIdentifier);
+        }
+    }
+
     private static RuntimeContext BlobRuntime(FakeBlobContainerAdapter container) => RuntimeContext.Create(services =>
     {
         services.Declare("storage", new StorageAccountConfig
@@ -3425,10 +3462,12 @@ public class AzureConfigurationTests
             return Task.CompletedTask;
         }
 
+        public Queue<BlobReadResponse> UpcomingReads { get; } = new();
+
         public Task<BlobReadResponse> ReadBlobAsync(string path, CancellationToken cancellationToken)
         {
             ReadPath = path;
-            return Task.FromResult(ReadResponse);
+            return Task.FromResult(UpcomingReads.Count > 0 ? UpcomingReads.Dequeue() : ReadResponse);
         }
 
         public List<string> OpenedContainers { get; } = [];

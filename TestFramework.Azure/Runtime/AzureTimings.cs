@@ -18,6 +18,12 @@ internal static class AzureTimings
     public static readonly TimeSpan LogicAppPollInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>
+    /// How long an appearance wait pauses between two looks for a blob, entity, item or row that is not there yet:
+    /// half a second.
+    /// </summary>
+    public static readonly TimeSpan ArtifactAppearancePollInterval = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
     /// How long schema setup pauses between two looks at a Cosmos database or container that is not there yet: one
     /// second.
     /// </summary>

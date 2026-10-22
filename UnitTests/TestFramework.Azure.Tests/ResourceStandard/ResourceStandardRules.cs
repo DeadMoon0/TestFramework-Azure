@@ -109,7 +109,7 @@ internal static class ResourceStandardRules
     {
         ILookup<Type, string> getters = typeof(AzureTimelineResultExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Where(method => method.Name.StartsWith("Get", StringComparison.Ordinal))
-            .ToLookup(method => method.GetParameters()[0].ParameterType.GetGenericArguments()[0], method => method.Name);
+            .ToLookup(method => OpenType(method.GetParameters()[0].ParameterType.GetGenericArguments()[0]), method => method.Name);
 
         IEnumerable<Type> contexts = typeof(AzureExt).Assembly.GetExportedTypes()
             .Where(type => typeof(StepResultContext).IsAssignableFrom(type) && !type.IsAbstract)
@@ -148,6 +148,9 @@ internal static class ResourceStandardRules
             }
         }
     }
+
+    /// <summary>A generic result type is matched by its definition, so <c>Appeared&lt;T&gt;</c> counts once whatever T is.</summary>
+    private static Type OpenType(Type type) => type.IsGenericType ? type.GetGenericTypeDefinition() : type;
 
     /// <summary>The parameters after the resource identifier: the keys, paths and queries a caller supplies.</summary>
     private static IEnumerable<ParameterInfo> Keys(MethodInfo method) =>

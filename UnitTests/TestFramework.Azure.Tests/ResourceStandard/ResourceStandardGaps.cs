@@ -15,10 +15,5 @@ internal static class ResourceStandardGaps
 {
     public static IReadOnlyDictionary<string, string> Open { get; } = new Dictionary<string, string>
     {
-        // Step 8 - appearance events for data kinds (after Core's negative wait)
-        ["Blob.AppearanceEvent: AzureExt.Event.Blob.Appeared is missing"] = "step 8",
-        ["CosmosDb.AppearanceEvent: AzureExt.Event.CosmosDb.Appeared is missing"] = "step 8",
-        ["SqlDatabase.AppearanceEvent: AzureExt.Event.SqlDatabase.Appeared is missing"] = "step 8",
-        ["Table.AppearanceEvent: AzureExt.Event.Table.Appeared is missing"] = "step 8",
     };
 }

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Net;
 using Azure.Messaging.ServiceBus;
+using TestFramework.Azure.Events;
 using TestFramework.Azure.FunctionApp.Results;
 using TestFramework.Azure.LogicApp;
 using TestFramework.Azure.ServiceBus;
@@ -537,4 +538,16 @@ public static class AzureTimelineResultExtensions
     /// </summary>
     public static ITimelineBuilderModifier<ServiceBusSentMessageContext> GetResult(this ITimelineBuilderModifier<ServiceBusSentMessageContext> builder, VariableIdentifier identifier)
         => builder.BindResultProperty(x => x, identifier);
+
+    /// <summary>
+    /// Binds the full appearance result into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<AzureArtifactAppeared<TData>> GetResult<TData>(this ITimelineBuilderModifier<AzureArtifactAppeared<TData>> builder, VariableIdentifier identifier) where TData : class
+        => builder.BindResultProperty(x => x, identifier);
+
+    /// <summary>
+    /// Binds what the blob, entity, item or row held when it appeared into a variable.
+    /// </summary>
+    public static ITimelineBuilderModifier<AzureArtifactAppeared<TData>> GetData<TData>(this ITimelineBuilderModifier<AzureArtifactAppeared<TData>> builder, VariableIdentifier identifier) where TData : class
+        => builder.BindResultProperty(x => x.Data, identifier);
 }

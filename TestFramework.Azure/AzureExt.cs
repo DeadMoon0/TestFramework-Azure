@@ -8,6 +8,7 @@ using TestFramework.Azure.Builder.FunctionAppBuilder.Http.Stages;
 using TestFramework.Azure.Builder.LogicAppBuilder;
 using TestFramework.Azure.DB.CosmosDb;
 using TestFramework.Azure.DB.SqlDatabase;
+using TestFramework.Azure.Events;
 using TestFramework.Azure.FunctionApp.Results;
 using TestFramework.Azure.FunctionApp.Trigger;
 using TestFramework.Azure.FunctionApp.TriggerConfigs;
@@ -18,6 +19,7 @@ using TestFramework.Azure.ServiceBus;
 using TestFramework.Azure.StorageAccount.Blob;
 using TestFramework.Azure.StorageAccount.Table;
 using TestFramework.Azure.Trigger.IsLive;
+using TestFramework.Core.Environment;
 using TestFramework.Core.Steps;
 using TestFramework.Core.Variables;
 
@@ -358,6 +360,102 @@ public static class AzureExt
         /// Access Service Bus event factories.
         /// </summary>
         public ServiceBusEvents ServiceBus { get; } = new ServiceBusEvents();
+
+        /// <summary>
+        /// Access blob event factories.
+        /// </summary>
+        public BlobEvents Blob { get; } = new BlobEvents();
+
+        /// <summary>
+        /// Access Azure Table event factories.
+        /// </summary>
+        public TableEvents Table { get; } = new TableEvents();
+
+        /// <summary>
+        /// Access Cosmos DB event factories.
+        /// </summary>
+        public CosmosDbEvents CosmosDb { get; } = new CosmosDbEvents();
+
+        /// <summary>
+        /// Access SQL database event factories.
+        /// </summary>
+        public SqlDatabaseEvents SqlDatabase { get; } = new SqlDatabaseEvents();
+    }
+
+    /// <summary>
+    /// Creates blob events.
+    /// </summary>
+    public class BlobEvents
+    {
+        /// <summary>
+        /// Waits until a blob exists in the account's configured container.
+        /// </summary>
+        /// <param name="identifier">The Storage Account identifier.</param>
+        /// <param name="path">The blob path variable.</param>
+        /// <returns>An event that completes with the blob's content.</returns>
+        public AzureArtifactAppearedEvent<StorageAccountBlobArtifactDescriber, StorageAccountBlobArtifactData, StorageAccountBlobArtifactReference> Appeared(StorageAccountIdentifier identifier, VariableReference<string> path)
+            => new(new StorageAccountBlobArtifactReference(identifier, path), "Blob", new EnvironmentRequirement(AzureResourceKinds.StorageAccount, identifier));
+
+        /// <summary>
+        /// Waits until a blob exists in a named container.
+        /// </summary>
+        /// <param name="identifier">The Storage Account identifier.</param>
+        /// <param name="containerName">The blob container name variable.</param>
+        /// <param name="path">The blob path variable.</param>
+        /// <returns>An event that completes with the blob's content.</returns>
+        public AzureArtifactAppearedEvent<StorageAccountBlobArtifactDescriber, StorageAccountBlobArtifactData, StorageAccountBlobArtifactReference> Appeared(StorageAccountIdentifier identifier, VariableReference<string> containerName, VariableReference<string> path)
+            => new(new StorageAccountBlobArtifactReference(identifier, containerName, path), "Blob", new EnvironmentRequirement(AzureResourceKinds.StorageAccount, identifier));
+    }
+
+    /// <summary>
+    /// Creates Azure Table events.
+    /// </summary>
+    public class TableEvents
+    {
+        /// <summary>
+        /// Waits until a table entity exists.
+        /// </summary>
+        /// <typeparam name="T">The table entity type.</typeparam>
+        /// <param name="identifier">The Storage Account identifier.</param>
+        /// <param name="tableName">The table name variable.</param>
+        /// <param name="partitionKey">The partition key variable.</param>
+        /// <param name="rowKey">The row key variable.</param>
+        /// <returns>An event that completes with the entity.</returns>
+        public AzureArtifactAppearedEvent<StorageAccountTableEntityArtifactDescriber<T>, StorageAccountTableEntityArtifactData<T>, StorageAccountTableEntityArtifactReference<T>> Appeared<T>(StorageAccountIdentifier identifier, VariableReference<string> tableName, VariableReference<string> partitionKey, VariableReference<string> rowKey) where T : class, ITableEntity
+            => new(new StorageAccountTableEntityArtifactReference<T>(identifier, tableName, partitionKey, rowKey), "Table Entity", new EnvironmentRequirement(AzureResourceKinds.StorageAccount, identifier));
+    }
+
+    /// <summary>
+    /// Creates Cosmos DB events.
+    /// </summary>
+    public class CosmosDbEvents
+    {
+        /// <summary>
+        /// Waits until a Cosmos item exists.
+        /// </summary>
+        /// <typeparam name="TItem">The item type.</typeparam>
+        /// <param name="identifier">The Cosmos container identifier.</param>
+        /// <param name="id">The document id variable.</param>
+        /// <param name="partitionKey">The partition key variable.</param>
+        /// <returns>An event that completes with the item.</returns>
+        public AzureArtifactAppearedEvent<CosmosDbItemArtifactDescriber<TItem>, CosmosDbItemArtifactData<TItem>, CosmosDbItemArtifactReference<TItem>> Appeared<TItem>(CosmosDbIdentifier identifier, VariableReference<string> id, VariableReference<PartitionKey> partitionKey)
+            => new(new CosmosDbItemArtifactReference<TItem>(identifier, partitionKey, id), "Cosmos Item", new EnvironmentRequirement(AzureResourceKinds.CosmosDb, identifier));
+    }
+
+    /// <summary>
+    /// Creates SQL database events.
+    /// </summary>
+    public class SqlDatabaseEvents
+    {
+        /// <summary>
+        /// Waits until a SQL row exists.
+        /// </summary>
+        /// <typeparam name="TRow">The entity type.</typeparam>
+        /// <param name="identifier">The SQL database identifier.</param>
+        /// <param name="primaryKeyValues">Primary key values in key order.</param>
+        /// <returns>An event that completes with the row.</returns>
+        public AzureArtifactAppearedEvent<SqlDatabaseRowArtifactDescriber<TRow>, SqlDatabaseRowArtifactData<TRow>, SqlDatabaseRowArtifactReference<TRow>> Appeared<TRow>(SqlDatabaseIdentifier identifier, params VariableReference<string>[] primaryKeyValues) where TRow : class
+            => new(new SqlDatabaseRowArtifactReference<TRow>(identifier, primaryKeyValues), "SQL Row", new EnvironmentRequirement(AzureResourceKinds.SqlDatabase, identifier));
     }
 
     /// <summary>
