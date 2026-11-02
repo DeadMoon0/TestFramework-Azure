@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -78,6 +78,7 @@ internal sealed class AzureSurface
         {
             "ITimelineRunBuilder" or "IRunView" => "run",
             "ArtifactStore" => "store",
+            "ArtifactSet" => "set",
             _ when receiver.IsGenericType && receiver.GetGenericTypeDefinition().Name == "ArtifactHandle`1" => "handle",
             _ => receiver.Name,
         };

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -62,7 +62,7 @@ internal static class ResourceStandardRules
     public static IEnumerable<string> Addressing()
     {
         foreach ((ResourceKind kind, Capability capability) in ResourceContract.RequiredCells()
-                     .Where(cell => cell.Kind.UnitParameter is not null && cell.Capability is Capability.Reference or Capability.Finder or Capability.Seed))
+                     .Where(cell => cell.Kind.UnitParameter is not null && cell.Capability is Capability.Reference or Capability.Finder or Capability.Seed or Capability.SetSeed))
         {
             IReadOnlyList<MethodInfo> overloads = Surface.Overloads(ResourceContract.MemberPath(kind, capability));
             if (overloads.Count > 0 && !overloads.Any(method => method.GetParameters().Any(parameter => parameter.Name == kind.UnitParameter)))
@@ -75,9 +75,12 @@ internal static class ResourceStandardRules
     {
         foreach (ResourceKind kind in ResourceContract.Kinds.Where(kind => kind.Axis == Axis.Data))
         {
-            IReadOnlyList<MethodInfo> overloads = Surface.Overloads(ResourceContract.MemberPath(kind, Capability.Seed));
-            if (overloads.Count > 0 && !overloads.Any(method => !method.GetParameters().Any(parameter => parameter.Name!.Contains("key", StringComparison.OrdinalIgnoreCase))))
-                yield return $"{kind}.Seed: keys are passed although the data carries them";
+            foreach (Capability seed in new[] { Capability.Seed, Capability.SetSeed })
+            {
+                IReadOnlyList<MethodInfo> overloads = Surface.Overloads(ResourceContract.MemberPath(kind, seed));
+                if (overloads.Count > 0 && !overloads.Any(method => !method.GetParameters().Any(parameter => parameter.Name!.Contains("key", StringComparison.OrdinalIgnoreCase))))
+                    yield return $"{kind}.{seed}: keys are passed although the data carries them";
+            }
         }
     }
 

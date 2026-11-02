@@ -1,4 +1,4 @@
-![Icon](https://raw.githubusercontent.com/DeadMoon0/TestFramework-Common/96ef4240c1e55ba95a20b99285219a61407c6355/Assets/Icon.svg)
+﻿![Icon](https://raw.githubusercontent.com/DeadMoon0/TestFramework-Common/96ef4240c1e55ba95a20b99285219a61407c6355/Assets/Icon.svg)
 [![NuGet Version](https://img.shields.io/nuget/v/TestFramework.Azure?label=nuget%20TestFramework.Azure)](https://www.nuget.org/packages/TestFramework.Azure)
 
 # TestFramework-Azure
@@ -32,6 +32,8 @@ With this solution you can:
 - invoke Azure Logic Apps in both stateful and stateless modes
 - send messages and wait for messages with Service Bus flows
 - work with Azure-backed artifacts such as blobs, tables, Cosmos items, and SQL data
+- seed related artifacts as one Core `ArtifactSet`: `set.AddSqlDatabaseArtifact(...)`, `set.AddBlobArtifact(...)` and
+  the other seeding helpers take the same parameters as on the run, member name first
 - combine Azure interactions with the core timeline engine and assertions from TestFramework-Core
 
 Logic App mode matters:

@@ -141,6 +141,105 @@ public static class AzureArtifactExtension
         return run.AddArtifact(artifactId, new StorageAccountBlobArtifactReference(identifier, containerName, path), new StorageAccountBlobArtifactData(data, metadata ?? []));
     }
 
+    // ── Seeding into an artifact set ─────────────────────────────────────────
+    // The same parameters as seeding a run, member name first: a seed reads the same whether it is one artifact or
+    // one member of a set.
+
+    /// <summary>
+    /// Adds a Cosmos item to an artifact set.
+    /// </summary>
+    /// <typeparam name="TItem">The Cosmos item type.</typeparam>
+    /// <param name="set">The set.</param>
+    /// <param name="memberId">The member's name inside the set.</param>
+    /// <param name="identifier">The Cosmos container identifier.</param>
+    /// <param name="item">The item to upsert during setup.</param>
+    /// <returns>A new set holding the member as well.</returns>
+    public static ArtifactSet AddCosmosDbArtifact<TItem>(this ArtifactSet set, string memberId, CosmosDbIdentifier identifier, TItem item)
+        => set.Add(memberId, new CosmosDbItemArtifactReference<TItem>(identifier), new CosmosDbItemArtifactData<TItem>(item));
+
+    /// <summary>
+    /// Adds an Azure Table entity to an artifact set.
+    /// </summary>
+    /// <typeparam name="T">The table entity type.</typeparam>
+    /// <param name="set">The set.</param>
+    /// <param name="memberId">The member's name inside the set.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
+    /// <param name="tableName">The table name that contains the entity.</param>
+    /// <param name="entity">The entity to upsert during setup.</param>
+    /// <returns>A new set holding the member as well.</returns>
+    public static ArtifactSet AddTableArtifact<T>(this ArtifactSet set, string memberId, StorageAccountIdentifier identifier, string tableName, T entity) where T : class, ITableEntity
+        => set.Add(memberId, new StorageAccountTableEntityArtifactReference<T>(identifier, tableName, entity.PartitionKey, entity.RowKey), new StorageAccountTableEntityArtifactData<T>(entity));
+
+    /// <summary>
+    /// Adds a blob to an artifact set.
+    /// </summary>
+    /// <remarks>Uses <c>null</c> for <c>metadata</c>; the other overload states it.</remarks>
+    /// <param name="set">The set.</param>
+    /// <param name="memberId">The member's name inside the set.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
+    /// <param name="path">The blob path inside the configured container.</param>
+    /// <param name="data">The blob payload.</param>
+    /// <returns>A new set holding the member as well.</returns>
+    public static ArtifactSet AddBlobArtifact(this ArtifactSet set, string memberId, StorageAccountIdentifier identifier, string path, byte[] data)
+        => set.AddBlobArtifact(memberId, identifier, path, data, null);
+
+    /// <summary>
+    /// Adds a blob to an artifact set.
+    /// </summary>
+    /// <param name="set">The set.</param>
+    /// <param name="memberId">The member's name inside the set.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
+    /// <param name="path">The blob path inside the configured container.</param>
+    /// <param name="data">The blob payload.</param>
+    /// <param name="metadata">Optional blob metadata.</param>
+    /// <returns>A new set holding the member as well.</returns>
+    public static ArtifactSet AddBlobArtifact(this ArtifactSet set, string memberId, StorageAccountIdentifier identifier, string path, byte[] data, Dictionary<string, string>? metadata)
+        => set.Add(memberId, new StorageAccountBlobArtifactReference(identifier, path), new StorageAccountBlobArtifactData(data, metadata ?? []));
+
+    /// <summary>
+    /// Adds a blob in a named container to an artifact set.
+    /// </summary>
+    /// <remarks>Uses <c>null</c> for <c>metadata</c>; the other overload states it.</remarks>
+    /// <param name="set">The set.</param>
+    /// <param name="memberId">The member's name inside the set.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
+    /// <param name="containerName">The blob container.</param>
+    /// <param name="path">The blob path inside the container.</param>
+    /// <param name="data">The blob payload.</param>
+    /// <returns>A new set holding the member as well.</returns>
+    public static ArtifactSet AddBlobArtifact(this ArtifactSet set, string memberId, StorageAccountIdentifier identifier, string containerName, string path, byte[] data)
+        => set.AddBlobArtifact(memberId, identifier, containerName, path, data, null);
+
+    /// <summary>
+    /// Adds a blob in a named container to an artifact set.
+    /// </summary>
+    /// <param name="set">The set.</param>
+    /// <param name="memberId">The member's name inside the set.</param>
+    /// <param name="identifier">The Storage Account identifier.</param>
+    /// <param name="containerName">The blob container.</param>
+    /// <param name="path">The blob path inside the container.</param>
+    /// <param name="data">The blob payload.</param>
+    /// <param name="metadata">Optional blob metadata.</param>
+    /// <returns>A new set holding the member as well.</returns>
+    public static ArtifactSet AddBlobArtifact(this ArtifactSet set, string memberId, StorageAccountIdentifier identifier, string containerName, string path, byte[] data, Dictionary<string, string>? metadata)
+        => set.Add(memberId, new StorageAccountBlobArtifactReference(identifier, containerName, path), new StorageAccountBlobArtifactData(data, metadata ?? []));
+
+    /// <summary>
+    /// Adds a SQL row to an artifact set.
+    /// </summary>
+    /// <remarks>
+    /// The row's key is read from the row once it is written, as with <c>run.AddSqlDatabaseArtifact</c>. A row whose
+    /// foreign key points at another member is ordered after it with the set's <c>DependsOn(...)</c>.
+    /// </remarks>
+    /// <typeparam name="T">The row entity type.</typeparam>
+    /// <param name="set">The set.</param>
+    /// <param name="memberId">The member's name inside the set.</param>
+    /// <param name="identifier">The SQL database identifier.</param>
+    /// <param name="row">The row to insert or update during setup.</param>
+    /// <returns>A new set holding the member as well.</returns>
+    public static ArtifactSet AddSqlDatabaseArtifact<T>(this ArtifactSet set, string memberId, SqlDatabaseIdentifier identifier, T row) where T : class
+        => set.Add(memberId, new SqlDatabaseRowArtifactReference<T>(identifier), new SqlDatabaseRowArtifactData<T>(row));
+
     // ── Typed TimelineRun assertion handles ──────────────────────────────────
 
     /// <summary>

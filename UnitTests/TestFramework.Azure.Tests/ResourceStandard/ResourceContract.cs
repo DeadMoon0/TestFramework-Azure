@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using TestFramework.Azure.Configuration.SpecificConfigs;
@@ -41,7 +41,7 @@ internal static class ResourceContract
 
     public static IReadOnlyList<Capability> CapabilitiesOf(Axis axis) => axis switch
     {
-        Axis.Data => [Capability.Reference, Capability.Finder, Capability.Seed, Capability.ResultHandle, Capability.ValueAccessor, Capability.StoreAccessor, Capability.AppearanceEvent, Capability.Liveness],
+        Axis.Data => [Capability.Reference, Capability.Finder, Capability.Seed, Capability.SetSeed, Capability.ResultHandle, Capability.ValueAccessor, Capability.StoreAccessor, Capability.AppearanceEvent, Capability.Liveness],
         Axis.Messaging => [Capability.SendTrigger, Capability.ReceiveEvent, Capability.Liveness],
         Axis.Compute => [Capability.InvokeTrigger, Capability.CompletionEvent, Capability.Liveness],
         _ => throw new ArgumentOutOfRangeException(nameof(axis), axis, null),
@@ -61,6 +61,7 @@ internal static class ResourceContract
         Capability.Reference => $"AzureExt.Artifact.{kind.ArtifactGroup}.{kind.Stem}Ref",
         Capability.Finder => $"AzureExt.ArtifactFinder.{kind.ArtifactGroup}.{kind.Stem}Query",
         Capability.Seed => $"run.Add{kind.Stem}Artifact",
+        Capability.SetSeed => $"set.Add{kind.Stem}Artifact",
         Capability.ResultHandle => $"run.{kind.Stem}Artifact",
         Capability.ValueAccessor => "handle.Value",
         Capability.StoreAccessor => $"store.Get{kind.Stem}Artifact",
@@ -173,6 +174,9 @@ internal enum Capability
     Reference,
     Finder,
     Seed,
+
+    /// <summary>Seeding one member of an artifact set, with the same parameters as seeding a run.</summary>
+    SetSeed,
     ResultHandle,
     ValueAccessor,
 
