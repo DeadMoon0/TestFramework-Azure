@@ -285,10 +285,10 @@ Example with explicit path, body, and headers:
 Timeline timeline = Timeline.Create()
     .Trigger(
         AzureExt.Trigger.FunctionApp.Http("Default")
-            .SelectEndpoint(Var.Const("orders/42"), Var.Const(HttpMethod.Post))
-            .WithHeader(Var.Const("x-correlation-id"), Var.Const("order-42"))
-            .WithHeaders(Var.Const(new Dictionary<string, string> { ["x-tenant"] = "lab" }))
-            .WithBody(Var.Const("{\"id\":42}"))
+            .SelectEndpoint("orders/42", HttpMethod.Post)
+            .WithHeader("x-correlation-id", "order-42")
+            .WithHeaders(new Dictionary<string, string> { ["x-tenant"] = "lab" })
+            .WithBody("{\"id\":42}")
             .Call())
     .Build();
 ```
@@ -300,7 +300,7 @@ Timeline timeline = Timeline.Create()
     .Trigger(
         AzureExt.Trigger.FunctionApp.Http("Default")
             .SelectFunction("HttpEchoTest", HttpMethod.Post)
-            .WithBody(Var.Const("payload"))
+            .WithBody("payload")
             .Call())
     .Build();
 ```
@@ -319,7 +319,7 @@ Timeline timeline = Timeline.Create()
         AzureExt.Trigger.LogicApp.Http("logic")
             .Workflow("StatelessOrders")
             .Manual()
-            .WithBody(Var.Const("{\"id\":42}"))
+            .WithBody("{\"id\":42}")
             .CallAndCapture())
     .Label("logic-call")
     .Build();
@@ -348,7 +348,7 @@ Timeline timeline = Timeline.Create()
         AzureExt.Trigger.LogicApp.Http("ConsumptionOrders")
             .Workflow("OrderProcessor")
             .Manual()
-            .WithBody(Var.Const("{\"id\":42}"))
+            .WithBody("{\"id\":42}")
             .Call())
     .Label("logic-call")
     .GetRunContext("logicRun")

@@ -39,7 +39,7 @@ name.
 Timeline timeline = Timeline.Create()
     .Trigger(AzureExt.Trigger.FunctionApp
         .InProcessHttp<OrderFunction>((function, call) => function.Run(call.HttpRequest))
-        .WithHeader(Var.Const("x-trace"), Var.Const("order-42"))
+        .WithHeader("x-trace", "order-42")
         .Call())
     .Build();
 ```
