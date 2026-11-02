@@ -70,7 +70,14 @@ public class StorageAccountBlobArtifactDescriber : ArtifactDescriber<StorageAcco
         // container environment. An artifact writes content only, so a misspelled container fails here rather than
         // being created on the side.
         IBlobContainerAdapter container = reference.OpenContainer(context);
-        await container.UploadBlobAsync(reference.GetPath(context.Variables), data.Data, data.MetaData, context.Deadline.Token);
+        try
+        {
+            await container.UploadBlobAsync(reference.GetPath(context.Variables), data.Data, data.MetaData, context.Deadline.Token);
+        }
+        catch (global::Azure.RequestFailedException exception) when (exception.ErrorCode == "ContainerNotFound")
+        {
+            throw MissingStructure.For("Blob container", reference.GetContainerName(context.Variables) ?? "(the account's configured container)", reference.Identifier, exception);
+        }
 
         context.Logger.LogInformation($"Blob {reference.GetPath(context.Variables)} uploaded.");
     }
