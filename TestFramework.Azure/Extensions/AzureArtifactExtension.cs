@@ -118,7 +118,7 @@ public static class AzureArtifactExtension
     /// <param name="run">The timeline run builder.</param>
     /// <param name="artifactId">The artifact identifier.</param>
     /// <param name="identifier">The Storage Account identifier.</param>
-    /// <param name="containerName">The blob container, created if it does not exist.</param>
+    /// <param name="containerName">The blob container; the environment creates it, the artifact does not.</param>
     /// <param name="path">The blob path inside the container.</param>
     /// <param name="data">The blob payload.</param>
     /// <returns>The builder for fluent chaining.</returns>
@@ -131,7 +131,7 @@ public static class AzureArtifactExtension
     /// <param name="run">The timeline run builder.</param>
     /// <param name="artifactId">The artifact identifier.</param>
     /// <param name="identifier">The Storage Account identifier.</param>
-    /// <param name="containerName">The blob container, created if it does not exist.</param>
+    /// <param name="containerName">The blob container; the environment creates it, the artifact does not.</param>
     /// <param name="path">The blob path inside the container.</param>
     /// <param name="data">The blob payload.</param>
     /// <param name="metadata">Optional blob metadata.</param>

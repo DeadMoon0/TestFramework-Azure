@@ -57,7 +57,7 @@ public class StorageAccountTableEntityArtifactDescriber<T> : ArtifactDescriber<S
     {
         ITableAdapter tableClient = context.Services.GetAzureComponentFactory()
             .Table.CreateTable(AzureResources.For<StorageAccountConfig>(context, reference.Identifier), reference.GetTableName(context.Variables));
-        await tableClient.CreateIfNotExistsAsync(context.Deadline.Token);
+        // The table is the environment's to create, as a blob container is; the artifact writes the entity only.
         await tableClient.UpsertEntityAsync(data.Entity, context.Deadline.Token);
 
         context.Logger.LogInformation($"Table entity {reference.GetPartitionKey(context.Variables)}/{reference.GetRowKey(context.Variables)} upserted.");

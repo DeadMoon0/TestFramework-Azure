@@ -155,18 +155,6 @@ public sealed class SqlDbContextRegistry
 
     internal IReadOnlyCollection<string> RegisteredIdentifiers => _identifierMap.Keys;
 
-    /// <summary>
-    /// When set, the framework will apply any pending EF Core migrations (or call EnsureCreated
-    /// for contexts with no migrations) the first time each identifier is accessed. That first
-    /// access also validates that no migrations remain pending; later accesses return on the
-    /// process-wide fast path and validate nothing.
-    /// </summary>
-    public void ApplyMigrationsOnFirstUse()
-    {
-        AutoMigrateOnFirstUse = true;
-    }
-
-    internal bool AutoMigrateOnFirstUse { get; private set; }
 
     /// <summary>
     /// Every <c>AddSqlArtifactContexts</c> call together.
@@ -197,7 +185,6 @@ public sealed class SqlDbContextRegistry
                     throw TwoForOneIdentifier(identifier);
             }
 
-            combined.AutoMigrateOnFirstUse |= declaration.AutoMigrateOnFirstUse;
         }
 
         return combined;

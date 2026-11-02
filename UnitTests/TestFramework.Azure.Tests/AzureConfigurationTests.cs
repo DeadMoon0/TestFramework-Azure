@@ -2514,7 +2514,8 @@ public class AzureConfigurationTests
 
         Assert.Equal("42", reference.GetId(runtime.VariableStore));
         Assert.Equal(new PartitionKey("tenant-1"), reference.GetPartitionKey(runtime.VariableStore));
-        Assert.True(container.EnsureContainerExistsCalled);
+        // The container is the environment's to create; the artifact writes the item only.
+        Assert.False(container.EnsureContainerExistsCalled);
         Assert.Equal("42", container.UpsertedItem!.id);
         Assert.Equal(new PartitionKey("tenant-1"), container.UpsertedPartitionKey);
         Assert.Equal("42", container.DeletedId);
@@ -2611,7 +2612,8 @@ public class AzureConfigurationTests
         await describer.Setup(runtime.Context, data, reference);
         await describer.Deconstruct(runtime.Context, reference);
 
-        Assert.True(container.CreateCalled);
+        // Structure is the environment's: the artifact uploads into the container and never creates it.
+        Assert.False(container.CreateCalled);
         Assert.Equal("samples/a.txt", container.UploadedPath);
         Assert.Equal("hello", Encoding.UTF8.GetString(container.UploadedData!));
         Assert.Equal("test", container.UploadedMetadata!["env"]);
@@ -2764,7 +2766,8 @@ public class AzureConfigurationTests
         await describer.Deconstruct(runtime.Context, reference);
 
         Assert.Equal("orders", table.LastTableName);
-        Assert.True(table.CreateCalled);
+        // Structure is the environment's: the artifact upserts into the table and never creates it.
+        Assert.False(table.CreateCalled);
         Assert.Same(entity, table.UpsertedEntity);
         Assert.Equal(("partition", "row"), table.DeletedEntity);
     }

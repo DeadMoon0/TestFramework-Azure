@@ -102,9 +102,8 @@ public class CosmosDbItemArtifactDescriber<TItem> : ArtifactDescriber<CosmosDbIt
             return;
         }
 
-        context.Logger.LogInformation($"Ensuring Cosmos container exists: {config.DatabaseName}/{config.ContainerName}");
-        await container.EnsureContainerExistsAsync(data.Item, context.Deadline.Token);
-
+        // The container is the environment's to create, with the partition key it was designed with; the artifact
+        // writes the item only.
         context.Logger.LogInformation($"Upserting Cosmos item: {reference.GetId(context.Variables)} {reference.GetPartitionKey(context.Variables)}");
         await container.UpsertItemAsync(data.Item, reference.GetPartitionKey(context.Variables), context.Deadline.Token);
 

@@ -47,7 +47,7 @@ public static class SqlArtifactContextExtensions
 
         // Registered once, built from every declaration: a second call adds to the first instead of replacing it.
         services.TryAddSingleton(sp => SqlDbContextRegistry.Combine(sp.GetServices<SqlDbContextDeclaration>().Select(held => held.Registry)));
-        services.TryAddSingleton(sp => new SqlMigrationTracker(sp.GetRequiredService<SqlDbContextRegistry>().AutoMigrateOnFirstUse));
+        services.TryAddSingleton(_ => new SqlMigrationTracker());
 
         // No configuration store and no service provider: the registry builds a context from options that
         // point at the run's database, and the run arrives as an argument rather than being fished out of a

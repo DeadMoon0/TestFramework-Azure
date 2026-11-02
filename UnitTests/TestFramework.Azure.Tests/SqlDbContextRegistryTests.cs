@@ -185,13 +185,13 @@ public class SqlDbContextRegistryTests(ITestOutputHelper output)
     [Fact]
     public async Task ReadinessIsBoundByTheRunsDeadline()
     {
-        // A migration is the longest thing a step does to a database, and it ran with no token: a run past its budget
-        // could not stop it. With the run's deadline gone, readiness stops before it reaches the database at all.
+        // Readiness asks the database for its pending migrations, and it used to do so with no token: a run past its
+        // budget could not stop it. With the run's deadline gone, readiness stops before it reaches the database at all.
         using System.Threading.CancellationTokenSource expired = new();
         expired.Cancel();
         RunContext run = RunContext.Detached(new DetachedContextOptions { CancellationToken = expired.Token });
 
-        ISqlDbContextResolver resolver = new SqlDbContextResolver(new SqlDbContextRegistry(), new SqlMigrationTracker(applyOnFirstUse: true));
+        ISqlDbContextResolver resolver = new SqlDbContextResolver(new SqlDbContextRegistry(), new SqlMigrationTracker());
         using ProbeContext database = new(new DbContextOptionsBuilder<ProbeContext>().UseSqlServer("Server=127.0.0.1,1;Database=never;Connect Timeout=30").Options);
 
         System.Diagnostics.Stopwatch elapsed = System.Diagnostics.Stopwatch.StartNew();

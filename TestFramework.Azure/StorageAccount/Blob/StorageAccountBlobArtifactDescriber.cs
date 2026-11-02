@@ -66,8 +66,10 @@ public class StorageAccountBlobArtifactDescriber : ArtifactDescriber<StorageAcco
     /// </summary>
     public override async Task Setup(RunContext context, StorageAccountBlobArtifactData data, StorageAccountBlobArtifactReference reference)
     {
+        // The container is structure, and structure belongs to the environment: a deployment, or the definition of a
+        // container environment. An artifact writes content only, so a misspelled container fails here rather than
+        // being created on the side.
         IBlobContainerAdapter container = reference.OpenContainer(context);
-        await container.CreateIfNotExistsAsync(context.Deadline.Token);
         await container.UploadBlobAsync(reference.GetPath(context.Variables), data.Data, data.MetaData, context.Deadline.Token);
 
         context.Logger.LogInformation($"Blob {reference.GetPath(context.Variables)} uploaded.");
