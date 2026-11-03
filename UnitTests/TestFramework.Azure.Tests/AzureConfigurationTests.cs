@@ -462,17 +462,17 @@ public class AzureConfigurationTests
         ServiceBusMessage first = new("first") { MessageId = "first" };
         ServiceBusMessage second = new("second") { MessageId = "second" };
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(AzureExt.Trigger.ServiceBus.Send("bus", Var.Const(first)))
             .Label("send-first")
             .Trigger(AzureExt.Trigger.ServiceBus.Send("bus", Var.Const(second)))
             .Label("send-second")
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-        Assert.Equal(["first", "second"], sender.MessagesSent.ConvertAll(message => message.MessageId));
+            .RunAsync(run =>
+            {
+                Assert.Equal(["first", "second"], sender.MessagesSent.ConvertAll(message => message.MessageId));
+            });
     }
 
     [Fact]
@@ -506,7 +506,7 @@ public class AzureConfigurationTests
         message.ApplicationProperties["tenant"] = "tenant-123";
         message.ApplicationProperties["attempt"] = 2;
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(AzureExt.Trigger.ServiceBus.Send("bus", Var.Const(message)))
             .Label("send")
             .GetMessage("sentMessage")
@@ -523,36 +523,35 @@ public class AzureConfigurationTests
             .GetScheduledEnqueueTime("sentScheduledEnqueueTime")
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-
-        Assert.True(run.VariableStore.TryGetVariable<ServiceBusSentMessage>("sentMessage", out ServiceBusSentMessage? sentMessage));
-        Assert.Equal("message-123", sentMessage!.MessageId);
-        Assert.True(run.VariableStore.TryGetVariable<string>("sentMessageId", out string? messageId));
-        Assert.Equal("message-123", messageId);
-        Assert.True(run.VariableStore.TryGetVariable<string>("sentCorrelationId", out string? correlationId));
-        Assert.Equal("correlation-123", correlationId);
-        Assert.True(run.VariableStore.TryGetVariable<BinaryData>("sentBody", out BinaryData? body));
-        Assert.Equal("payload", body!.ToString());
-        Assert.True(run.VariableStore.TryGetVariable<string>("sentSessionId", out string? sessionId));
-        Assert.False(string.IsNullOrWhiteSpace(sessionId));
-        Assert.True(run.VariableStore.TryGetVariable<string>("sentSubject", out string? subject));
-        Assert.Equal("subject-123", subject);
-        Assert.True(run.VariableStore.TryGetVariable<string>("sentContentType", out string? contentType));
-        Assert.Equal("text/plain", contentType);
-        Assert.True(run.VariableStore.TryGetVariable<string>("sentReplyTo", out string? replyTo));
-        Assert.Equal("reply-queue", replyTo);
-        Assert.True(run.VariableStore.TryGetVariable<string>("sentReplyToSessionId", out string? replyToSessionId));
-        Assert.Equal("reply-session-123", replyToSessionId);
-        Assert.True(run.VariableStore.TryGetVariable<string>("sentTo", out string? to));
-        Assert.Equal("orders", to);
-        Assert.True(run.VariableStore.TryGetVariable<IReadOnlyDictionary<string, object>>("sentApplicationProperties", out IReadOnlyDictionary<string, object>? applicationProperties));
-        Assert.NotNull(applicationProperties);
-        Assert.Equal("tenant-123", applicationProperties!["tenant"]);
-        Assert.Equal(2, applicationProperties["attempt"]);
-        Assert.True(run.VariableStore.TryGetVariable<DateTimeOffset>("sentScheduledEnqueueTime", out DateTimeOffset scheduledEnqueueTime));
-        Assert.Equal(new DateTimeOffset(2026, 05, 26, 12, 30, 00, TimeSpan.Zero), scheduledEnqueueTime);
+            .RunAsync(run =>
+            {
+                Assert.True(run.VariableStore.TryGetVariable<ServiceBusSentMessage>("sentMessage", out ServiceBusSentMessage? sentMessage));
+                Assert.Equal("message-123", sentMessage!.MessageId);
+                Assert.True(run.VariableStore.TryGetVariable<string>("sentMessageId", out string? messageId));
+                Assert.Equal("message-123", messageId);
+                Assert.True(run.VariableStore.TryGetVariable<string>("sentCorrelationId", out string? correlationId));
+                Assert.Equal("correlation-123", correlationId);
+                Assert.True(run.VariableStore.TryGetVariable<BinaryData>("sentBody", out BinaryData? body));
+                Assert.Equal("payload", body!.ToString());
+                Assert.True(run.VariableStore.TryGetVariable<string>("sentSessionId", out string? sessionId));
+                Assert.False(string.IsNullOrWhiteSpace(sessionId));
+                Assert.True(run.VariableStore.TryGetVariable<string>("sentSubject", out string? subject));
+                Assert.Equal("subject-123", subject);
+                Assert.True(run.VariableStore.TryGetVariable<string>("sentContentType", out string? contentType));
+                Assert.Equal("text/plain", contentType);
+                Assert.True(run.VariableStore.TryGetVariable<string>("sentReplyTo", out string? replyTo));
+                Assert.Equal("reply-queue", replyTo);
+                Assert.True(run.VariableStore.TryGetVariable<string>("sentReplyToSessionId", out string? replyToSessionId));
+                Assert.Equal("reply-session-123", replyToSessionId);
+                Assert.True(run.VariableStore.TryGetVariable<string>("sentTo", out string? to));
+                Assert.Equal("orders", to);
+                Assert.True(run.VariableStore.TryGetVariable<IReadOnlyDictionary<string, object>>("sentApplicationProperties", out IReadOnlyDictionary<string, object>? applicationProperties));
+                Assert.NotNull(applicationProperties);
+                Assert.Equal("tenant-123", applicationProperties!["tenant"]);
+                Assert.Equal(2, applicationProperties["attempt"]);
+                Assert.True(run.VariableStore.TryGetVariable<DateTimeOffset>("sentScheduledEnqueueTime", out DateTimeOffset scheduledEnqueueTime));
+                Assert.Equal(new DateTimeOffset(2026, 05, 26, 12, 30, 00, TimeSpan.Zero), scheduledEnqueueTime);
+            });
     }
 
     [Fact]
@@ -576,15 +575,15 @@ public class AzureConfigurationTests
             })
             .Build();
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(new HttpRemoteFunctionAppTrigger("local", Var.Const(new TriggerHttpRouting("orders", HttpMethod.Post)), Var.Const(new CommonHttpRequest())))
             .Build()
             .SetupRun(config)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-        Assert.Equal("http://localhost:7071/api/orders", sender.Request!.RequestUri!.ToString());
-        Assert.False(sender.Request.Headers.Contains("x-functions-key"));
+            .RunAsync(run =>
+            {
+                Assert.Equal("http://localhost:7071/api/orders", sender.Request!.RequestUri!.ToString());
+                Assert.False(sender.Request.Headers.Contains("x-functions-key"));
+            });
     }
 
     [Fact]
@@ -689,7 +688,7 @@ public class AzureConfigurationTests
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { HttpFactory = new FakeHttpComponentFactory(sender) });
         });
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(AzureExt.Trigger.FunctionApp.Http("func").SelectFunction("orders", HttpMethod.Post).WithBody(Var.Const("payload")).Call())
             .Label("http")
             .GetResult("httpResponse")
@@ -698,15 +697,14 @@ public class AzureConfigurationTests
             .GetHeaders("httpHeaders")
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-
-        Assert.True(run.VariableStore.TryGetVariable<HttpResponseResultContext>("httpResponse", out HttpResponseResultContext? response));
-        Assert.NotNull(response);
-        Assert.Equal(HttpStatusCode.Accepted, response!.StatusCode);
-        Assert.Equal("response-body", response.Body);
-        Assert.Equal("yes", response.Headers["x-http-test"][0]);
+            .RunAsync(run =>
+            {
+                Assert.True(run.VariableStore.TryGetVariable<HttpResponseResultContext>("httpResponse", out HttpResponseResultContext? response));
+                Assert.NotNull(response);
+                Assert.Equal(HttpStatusCode.Accepted, response!.StatusCode);
+                Assert.Equal("response-body", response.Body);
+                Assert.Equal("yes", response.Headers["x-http-test"][0]);
+            });
     }
 
     [Fact]
@@ -1311,7 +1309,7 @@ public class AzureConfigurationTests
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { HttpFactory = new FakeHttpComponentFactory(sender) });
         });
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(AzureExt.Trigger.LogicApp
                 .Http("logic")
                 .Workflow("OrderProcessor")
@@ -1325,24 +1323,23 @@ public class AzureConfigurationTests
             .GetResult("logicExecution")
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicWorkflow", out string? workflowName));
-        Assert.Equal("OrderProcessor", workflowName);
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicTrigger", out string? triggerName));
-        Assert.Equal("manual", triggerName);
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicInvokeUri", out string? invokeUri));
-        Assert.Equal("https://logic-consumption.test/workflows/OrderProcessor/triggers/manual/paths/invoke?sig=***redacted***", invokeUri);
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicRunId", out string? runId));
-        Assert.Equal("run-trigger-bind-123", runId);
-        Assert.True(run.VariableStore.TryGetVariable<LogicAppExecutionResult>("logicExecution", out LogicAppExecutionResult? execution));
-        Assert.NotNull(execution);
-        Assert.Equal("OrderProcessor", execution!.WorkflowName);
-        Assert.Equal("manual", execution.TriggerName);
-        Assert.Equal("run-trigger-bind-123", execution.RunId);
-        Assert.Equal(HttpStatusCode.Accepted, execution.StatusCode);
+            .RunAsync(run =>
+            {
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicWorkflow", out string? workflowName));
+                Assert.Equal("OrderProcessor", workflowName);
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicTrigger", out string? triggerName));
+                Assert.Equal("manual", triggerName);
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicInvokeUri", out string? invokeUri));
+                Assert.Equal("https://logic-consumption.test/workflows/OrderProcessor/triggers/manual/paths/invoke?sig=***redacted***", invokeUri);
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicRunId", out string? runId));
+                Assert.Equal("run-trigger-bind-123", runId);
+                Assert.True(run.VariableStore.TryGetVariable<LogicAppExecutionResult>("logicExecution", out LogicAppExecutionResult? execution));
+                Assert.NotNull(execution);
+                Assert.Equal("OrderProcessor", execution!.WorkflowName);
+                Assert.Equal("manual", execution.TriggerName);
+                Assert.Equal("run-trigger-bind-123", execution.RunId);
+                Assert.Equal(HttpStatusCode.Accepted, execution.StatusCode);
+            });
     }
 
     [Fact]
@@ -1370,7 +1367,7 @@ public class AzureConfigurationTests
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { HttpFactory = new FakeHttpComponentFactory(sender) });
         });
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(AzureExt.Trigger.LogicApp
                 .Http("logic")
                 .Workflow("OrderProcessor")
@@ -1387,21 +1384,20 @@ public class AzureConfigurationTests
             .GetResult("logicExecution")
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-
-        Assert.True(run.VariableStore.TryGetVariable<LogicAppRunStatus>("logicRunStatus", out LogicAppRunStatus runStatus));
-        Assert.Equal(LogicAppRunStatus.Succeeded, runStatus);
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicResponseBody", out string? responseBody));
-        Assert.Equal("captured-body", responseBody);
-        Assert.True(run.VariableStore.TryGetVariable<IReadOnlyDictionary<string, string[]>>("logicResponseHeaders", out IReadOnlyDictionary<string, string[]>? responseHeaders));
-        Assert.NotNull(responseHeaders);
-        Assert.Equal("yes", responseHeaders!["x-captured"][0]);
-        Assert.True(run.VariableStore.TryGetVariable<LogicAppExecutionResult>("logicExecution", out LogicAppExecutionResult? execution));
-        Assert.NotNull(execution);
-        Assert.Equal("captured-body", execution!.ResponseBody);
-        Assert.Equal(LogicAppRunStatus.Succeeded, execution.RunStatus);
+            .RunAsync(run =>
+            {
+                Assert.True(run.VariableStore.TryGetVariable<LogicAppRunStatus>("logicRunStatus", out LogicAppRunStatus runStatus));
+                Assert.Equal(LogicAppRunStatus.Succeeded, runStatus);
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicResponseBody", out string? responseBody));
+                Assert.Equal("captured-body", responseBody);
+                Assert.True(run.VariableStore.TryGetVariable<IReadOnlyDictionary<string, string[]>>("logicResponseHeaders", out IReadOnlyDictionary<string, string[]>? responseHeaders));
+                Assert.NotNull(responseHeaders);
+                Assert.Equal("yes", responseHeaders!["x-captured"][0]);
+                Assert.True(run.VariableStore.TryGetVariable<LogicAppExecutionResult>("logicExecution", out LogicAppExecutionResult? execution));
+                Assert.NotNull(execution);
+                Assert.Equal("captured-body", execution!.ResponseBody);
+                Assert.Equal(LogicAppRunStatus.Succeeded, execution.RunStatus);
+            });
     }
 
     [Fact]
@@ -1449,7 +1445,7 @@ public class AzureConfigurationTests
     {
         RuntimeContext runtime = RuntimeContext.Create();
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(new StaticLogicAppRunDetailsStep(new LogicAppRunDetails(
                 "OrderProcessor",
                 "run-output-bind-123",
@@ -1466,27 +1462,26 @@ public class AzureConfigurationTests
             .GetExecutionResult("logicExecution")
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicWorkflow", out string? workflowName));
-        Assert.Equal("OrderProcessor", workflowName);
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicRunId", out string? runId));
-        Assert.Equal("run-output-bind-123", runId);
-        Assert.True(run.VariableStore.TryGetVariable<LogicAppRunStatus>("logicRunStatus", out LogicAppRunStatus runStatus));
-        Assert.Equal(LogicAppRunStatus.Succeeded, runStatus);
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicRunCode", out string? runCode));
-        Assert.Equal("OK", runCode);
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicOutputsJson", out string? outputsJson));
-        Assert.Equal("{\"result\":\"done\"}", outputsJson);
-        Assert.True(run.VariableStore.TryGetVariable<string>("logicRawRunJson", out string? rawRunJson));
-        Assert.Contains("\"Succeeded\"", rawRunJson);
-        Assert.True(run.VariableStore.TryGetVariable<LogicAppExecutionResult>("logicExecution", out LogicAppExecutionResult? execution));
-        Assert.NotNull(execution);
-        Assert.Equal(LogicAppRunStatus.Succeeded, execution!.RunStatus);
-        Assert.Equal("OK", execution.RunCode);
-        Assert.Equal("{\"result\":\"done\"}", execution.OutputsJson);
+            .RunAsync(run =>
+            {
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicWorkflow", out string? workflowName));
+                Assert.Equal("OrderProcessor", workflowName);
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicRunId", out string? runId));
+                Assert.Equal("run-output-bind-123", runId);
+                Assert.True(run.VariableStore.TryGetVariable<LogicAppRunStatus>("logicRunStatus", out LogicAppRunStatus runStatus));
+                Assert.Equal(LogicAppRunStatus.Succeeded, runStatus);
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicRunCode", out string? runCode));
+                Assert.Equal("OK", runCode);
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicOutputsJson", out string? outputsJson));
+                Assert.Equal("{\"result\":\"done\"}", outputsJson);
+                Assert.True(run.VariableStore.TryGetVariable<string>("logicRawRunJson", out string? rawRunJson));
+                Assert.Contains("\"Succeeded\"", rawRunJson);
+                Assert.True(run.VariableStore.TryGetVariable<LogicAppExecutionResult>("logicExecution", out LogicAppExecutionResult? execution));
+                Assert.NotNull(execution);
+                Assert.Equal(LogicAppRunStatus.Succeeded, execution!.RunStatus);
+                Assert.Equal("OK", execution.RunCode);
+                Assert.Equal("{\"result\":\"done\"}", execution.OutputsJson);
+            });
     }
 
     [Fact]
@@ -1552,16 +1547,16 @@ public class AzureConfigurationTests
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { HttpFactory = new FakeHttpComponentFactory(sender) });
         });
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .SetVariable("logicRun", new LogicAppRunContext("OrderProcessor", "run-ctx"))
             .WaitForEvent(AzureExt.Event.LogicApp.RunCompleted("logic", Var.Ref<LogicAppRunContext>("logicRun")))
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-        Assert.Single(sender.Requests);
-        Assert.Equal("https://logic.test/runtime/webhooks/workflow/api/management/workflows/OrderProcessor/runs/run-ctx?api-version=2022-03-01", sender.Requests[0].RequestUri!.ToString());
+            .RunAsync(run =>
+            {
+                Assert.Single(sender.Requests);
+                Assert.Equal("https://logic.test/runtime/webhooks/workflow/api/management/workflows/OrderProcessor/runs/run-ctx?api-version=2022-03-01", sender.Requests[0].RequestUri!.ToString());
+            });
     }
 
     [Fact]
@@ -1900,7 +1895,7 @@ public class AzureConfigurationTests
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { HttpFactory = new FakeHttpComponentFactory(sender) });
         });
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(new ManagedRemoteFunctionAppTrigger("func", Var.Const(new TriggerRouting("cleanup"))))
             .Label("managed")
             .GetResult("managedResult")
@@ -1908,14 +1903,13 @@ public class AzureConfigurationTests
             .GetBody("managedBody")
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-
-        Assert.True(run.VariableStore.TryGetVariable<ManagedResult>("managedResult", out ManagedResult? result));
-        Assert.NotNull(result);
-        Assert.Equal(HttpStatusCode.Accepted, result!.StatusCode);
-        Assert.Equal("managed-body", result.Body);
+            .RunAsync(run =>
+            {
+                Assert.True(run.VariableStore.TryGetVariable<ManagedResult>("managedResult", out ManagedResult? result));
+                Assert.NotNull(result);
+                Assert.Equal(HttpStatusCode.Accepted, result!.StatusCode);
+                Assert.Equal("managed-body", result.Body);
+            });
     }
 
     [Fact]
@@ -1962,7 +1956,7 @@ public class AzureConfigurationTests
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { HttpFactory = new FakeHttpComponentFactory(sender) });
         });
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(AzureExt.Trigger.IsLive.FunctionApp("func", AlivenessLevel.Authenticated))
             .Label("is-live")
             .GetResult("probeResult")
@@ -1972,16 +1966,15 @@ public class AzureConfigurationTests
             .GetStatusCode("probeStatusCode")
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-
-        Assert.True(run.VariableStore.TryGetVariable<TestFramework.Azure.Trigger.IsLive.AzureIsLiveResult>("probeResult", out TestFramework.Azure.Trigger.IsLive.AzureIsLiveResult? result));
-        Assert.NotNull(result);
-        Assert.Equal(AzureResourceKinds.FunctionApp, result!.ResourceKind);
-        Assert.Equal("func", result.ResourceIdentifier);
-        Assert.Equal(AlivenessLevel.Authenticated, result.AlivenessLevel);
-        Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+            .RunAsync(run =>
+            {
+                Assert.True(run.VariableStore.TryGetVariable<TestFramework.Azure.Trigger.IsLive.AzureIsLiveResult>("probeResult", out TestFramework.Azure.Trigger.IsLive.AzureIsLiveResult? result));
+                Assert.NotNull(result);
+                Assert.Equal(AzureResourceKinds.FunctionApp, result!.ResourceKind);
+                Assert.Equal("func", result.ResourceIdentifier);
+                Assert.Equal(AlivenessLevel.Authenticated, result.AlivenessLevel);
+                Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+            });
     }
 
     [Fact]
@@ -2488,6 +2481,31 @@ public class AzureConfigurationTests
     }
 
     [Fact]
+    public async Task An_item_written_into_a_container_nobody_created_is_refused_naming_the_container()
+    {
+        FakeCosmosContainerAdapter container = new() { UpsertFailure = new CosmosException("not found", HttpStatusCode.NotFound, 0, "", 0) };
+        RuntimeContext runtime = RuntimeContext.Create(services =>
+        {
+            services.Declare("cosmos", new CosmosDbConfig
+            {
+                ConnectionString = "AccountEndpoint=https://cosmos.test/",
+                DatabaseName = "db",
+                ContainerName = "items",
+            });
+            services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { CosmosFactory = new FakeCosmosComponentFactory(container) });
+        });
+
+        CosmosDbItemArtifactReference<TestItem> reference = new("cosmos");
+        CosmosDbItemArtifactData<TestItem> data = new(new TestItem("42", "tenant-1", "Ada"));
+        runtime.Context.Artifacts.Add<CosmosDbItemArtifactDescriber<TestItem>, CosmosDbItemArtifactData<TestItem>, CosmosDbItemArtifactReference<TestItem>>("item", reference, data);
+
+        FrameworkConfigurationException refused = await Assert.ThrowsAsync<FrameworkConfigurationException>(() => new CosmosDbItemArtifactDescriber<TestItem>().Setup(runtime.Context, data, reference));
+
+        Assert.Contains("'items'", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("'db'", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task CosmosDbItemArtifactDescriber_UsesUnifiedFactoryContainer()
     {
         FakeCosmosContainerAdapter container = new();
@@ -2514,8 +2532,6 @@ public class AzureConfigurationTests
 
         Assert.Equal("42", reference.GetId(runtime.VariableStore));
         Assert.Equal(new PartitionKey("tenant-1"), reference.GetPartitionKey(runtime.VariableStore));
-        // The container is the environment's to create; the artifact writes the item only.
-        Assert.False(container.EnsureContainerExistsCalled);
         Assert.Equal("42", container.UpsertedItem!.id);
         Assert.Equal(new PartitionKey("tenant-1"), container.UpsertedPartitionKey);
         Assert.Equal("42", container.DeletedId);
@@ -2612,8 +2628,6 @@ public class AzureConfigurationTests
         await describer.Setup(runtime.Context, data, reference);
         await describer.Deconstruct(runtime.Context, reference);
 
-        // Structure is the environment's: the artifact uploads into the container and never creates it.
-        Assert.False(container.CreateCalled);
         Assert.Equal("samples/a.txt", container.UploadedPath);
         Assert.Equal("hello", Encoding.UTF8.GetString(container.UploadedData!));
         Assert.Equal("test", container.UploadedMetadata!["env"]);
@@ -2766,8 +2780,6 @@ public class AzureConfigurationTests
         await describer.Deconstruct(runtime.Context, reference);
 
         Assert.Equal("orders", table.LastTableName);
-        // Structure is the environment's: the artifact upserts into the table and never creates it.
-        Assert.False(table.CreateCalled);
         Assert.Same(entity, table.UpsertedEntity);
         Assert.Equal(("partition", "row"), table.DeletedEntity);
     }
@@ -3295,7 +3307,7 @@ public class AzureConfigurationTests
 
         public Task SignalAssertionAsync(string sessionId, DebugAssertionEntry entry) => Task.CompletedTask;
 
-        public Task SignalTimelineRunFinishedAsync(string sessionId) => Task.CompletedTask;
+        public Task SignalTimelineRunFinishedAsync(string sessionId, DebugRunJudgement judgement) => Task.CompletedTask;
 
         public Task SignalAndWaitBreakpointHitAsync(string sessionId, string stage, int stepId) => Task.CompletedTask;
     }
@@ -3312,7 +3324,7 @@ public class AzureConfigurationTests
 
         public Task SignalAssertionAsync(string sessionId, DebugAssertionEntry entry) => Task.CompletedTask;
 
-        public Task SignalTimelineRunFinishedAsync(string sessionId) => Task.CompletedTask;
+        public Task SignalTimelineRunFinishedAsync(string sessionId, DebugRunJudgement judgement) => Task.CompletedTask;
 
         public Task SignalAndWaitBreakpointHitAsync(string sessionId, string stage, int stepId) => Task.CompletedTask;
     }
@@ -3342,7 +3354,6 @@ public class AzureConfigurationTests
         public bool ValidateReachabilityCalled { get; private set; }
         public bool ValidateAccountCalled { get; private set; }
         public bool ValidateCalled { get; private set; }
-        public bool EnsureContainerExistsCalled { get; private set; }
         public Func<CancellationToken, Task>? ValidateReachabilityAsyncHandler { get; set; }
         public Func<CancellationToken, Task>? ValidateAccountConnectionAsyncHandler { get; set; }
         public Func<CancellationToken, Task>? ValidateConnectionAsyncHandler { get; set; }
@@ -3374,12 +3385,6 @@ public class AzureConfigurationTests
             return ValidateConnectionAsyncHandler?.Invoke(cancellationToken) ?? Task.CompletedTask;
         }
 
-        public Task EnsureContainerExistsAsync<TItem>(TItem item, CancellationToken cancellationToken)
-        {
-            EnsureContainerExistsCalled = true;
-            return Task.CompletedTask;
-        }
-
         public Task DeleteItemAsync<TItem>(string id, PartitionKey partitionKey, CancellationToken cancellationToken)
         {
             DeletedId = id;
@@ -3387,8 +3392,13 @@ public class AzureConfigurationTests
             return Task.CompletedTask;
         }
 
+        public Exception? UpsertFailure { get; init; }
+
         public Task UpsertItemAsync<TItem>(TItem item, PartitionKey partitionKey, CancellationToken cancellationToken)
         {
+            if (UpsertFailure is not null)
+                throw UpsertFailure;
+
             UpsertedItem = item as TestItem;
             UpsertedPartitionKey = partitionKey;
             return Task.CompletedTask;
@@ -3423,7 +3433,6 @@ public class AzureConfigurationTests
 
     private sealed class FakeBlobContainerAdapter : IBlobContainerAdapter
     {
-        public bool CreateCalled { get; private set; }
         public bool ValidateServiceCalled { get; private set; }
         public bool ValidateCalled { get; private set; }
         public string? UploadedPath { get; private set; }
@@ -3442,12 +3451,6 @@ public class AzureConfigurationTests
         public Task ValidateConnectionAsync(CancellationToken cancellationToken)
         {
             ValidateCalled = true;
-            return Task.CompletedTask;
-        }
-
-        public Task CreateIfNotExistsAsync(CancellationToken cancellationToken)
-        {
-            CreateCalled = true;
             return Task.CompletedTask;
         }
 
@@ -3495,7 +3498,6 @@ public class AzureConfigurationTests
 
     private sealed class FakeTableAdapter : ITableAdapter
     {
-        public bool CreateCalled { get; private set; }
         public bool ValidateServiceCalled { get; private set; }
         public bool ValidateCalled { get; private set; }
         public string? LastTableName { get; set; }
@@ -3515,12 +3517,6 @@ public class AzureConfigurationTests
         public Task ValidateConnectionAsync(CancellationToken cancellationToken)
         {
             ValidateCalled = true;
-            return Task.CompletedTask;
-        }
-
-        public Task CreateIfNotExistsAsync(CancellationToken cancellationToken)
-        {
-            CreateCalled = true;
             return Task.CompletedTask;
         }
 

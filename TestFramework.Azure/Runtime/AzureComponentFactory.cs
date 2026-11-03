@@ -41,7 +41,6 @@ internal interface IBlobContainerAdapter
     // retried on the SDK's schedule while the step's deadline had long fired.
     Task ValidateServiceConnectionAsync(CancellationToken cancellationToken);
     Task ValidateConnectionAsync(CancellationToken cancellationToken);
-    Task CreateIfNotExistsAsync(CancellationToken cancellationToken);
     Task DeleteBlobAsync(string path, CancellationToken cancellationToken);
     Task UploadBlobAsync(string path, byte[] data, IReadOnlyDictionary<string, string> metadata, CancellationToken cancellationToken);
     Task<BlobReadResponse> ReadBlobAsync(string path, CancellationToken cancellationToken);
@@ -59,7 +58,6 @@ internal interface ITableAdapter
 {
     Task ValidateServiceConnectionAsync(CancellationToken cancellationToken);
     Task ValidateConnectionAsync(CancellationToken cancellationToken);
-    Task CreateIfNotExistsAsync(CancellationToken cancellationToken);
     Task UpsertEntityAsync<T>(T entity, CancellationToken cancellationToken) where T : class, ITableEntity;
     Task DeleteEntityAsync(string partitionKey, string rowKey, CancellationToken cancellationToken);
     Task<TableReadResponse<T>> GetEntityAsync<T>(string partitionKey, string rowKey, CancellationToken cancellationToken) where T : class, ITableEntity;
@@ -78,7 +76,6 @@ internal interface ICosmosContainerAdapter
     Task ValidateAccountReachabilityAsync(CancellationToken cancellationToken);
     Task ValidateAccountConnectionAsync(CancellationToken cancellationToken);
     Task ValidateConnectionAsync(CancellationToken cancellationToken);
-    Task EnsureContainerExistsAsync<TItem>(TItem item, CancellationToken cancellationToken);
     Task DeleteItemAsync<TItem>(string id, PartitionKey partitionKey, CancellationToken cancellationToken);
     Task UpsertItemAsync<TItem>(TItem item, PartitionKey partitionKey, CancellationToken cancellationToken);
     Task<CosmosReadResponse> ReadItemAsync(string id, PartitionKey partitionKey, CancellationToken cancellationToken);
@@ -218,8 +215,6 @@ internal sealed class DefaultAzureComponentFactory : IAzureComponentFactory
             }
         }
 
-        public Task CreateIfNotExistsAsync(CancellationToken cancellationToken) => container.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
-
         public Task DeleteBlobAsync(string path, CancellationToken cancellationToken) => container.DeleteBlobAsync(path, DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: cancellationToken);
 
         public Task UploadBlobAsync(string path, byte[] data, IReadOnlyDictionary<string, string> metadata, CancellationToken cancellationToken)
@@ -284,8 +279,6 @@ internal sealed class DefaultAzureComponentFactory : IAzureComponentFactory
             }
         }
 
-        public Task CreateIfNotExistsAsync(CancellationToken cancellationToken) => tableClient.CreateIfNotExistsAsync(cancellationToken);
-
         public Task UpsertEntityAsync<T>(T entity, CancellationToken cancellationToken) where T : class, ITableEntity => tableClient.UpsertEntityAsync(entity, cancellationToken: cancellationToken);
 
         public Task DeleteEntityAsync(string partitionKey, string rowKey, CancellationToken cancellationToken) => tableClient.DeleteEntityAsync(partitionKey, rowKey, cancellationToken: cancellationToken);
@@ -334,12 +327,6 @@ internal sealed class DefaultAzureComponentFactory : IAzureComponentFactory
         {
             using ResponseMessage response = await GetContainer().ReadContainerStreamAsync(cancellationToken: cancellationToken);
             response.EnsureSuccessStatusCode();
-        }
-
-        public async Task EnsureContainerExistsAsync<TItem>(TItem item, CancellationToken cancellationToken)
-        {
-            string partitionKeyPath = CosmosModelSchemaResolver.ResolvePartitionKeyPath<TItem>();
-            await CosmosSchemaRestClient.EnsureDatabaseAndContainerExistAsync(config, partitionKeyPath, cancellationToken);
         }
 
         public async Task DeleteItemAsync<TItem>(string id, PartitionKey partitionKey, CancellationToken cancellationToken)

@@ -206,11 +206,14 @@ public class AzureResourceGraphTests(ITestOutputHelper output)
             .Trigger(new ReadsValueStep(AzureResourceKinds.FunctionApp, "orders-fn", ValueNames.BaseUrl, ResourceVantage.Host)).Label("reads")
             .Build();
 
-        TimelineRun run = await timeline.SetupRun(Configured(configured), output.WriteLine).RunAsync();
+        string listing = string.Empty;
 
-        run.EnsureRanToCompletion();
+        await timeline.SetupRun(Configured(configured), output.WriteLine).RunAsync(run =>
+        {
+            listing = string.Join(" | ", run.Values.Snapshot().Select(static value => $"{value.Key}={value.Value}"));
+        });
 
-        return string.Join(" | ", run.Values.Snapshot().Select(static value => $"{value.Key}={value.Value}"));
+        return listing;
     }
 
     private async Task<string?> Read(
@@ -224,11 +227,14 @@ public class AzureResourceGraphTests(ITestOutputHelper output)
             .Trigger(new ReadsValueStep(kind, identifier, valueName, vantage)).Label("reads")
             .Build();
 
-        TimelineRun run = await timeline.SetupRun(Configured(configured), output.WriteLine).RunAsync();
+        string? value = null;
 
-        run.EnsureRanToCompletion();
+        await timeline.SetupRun(Configured(configured), output.WriteLine).RunAsync(run =>
+        {
+            value = run.VariableStore.GetVariable<string>("value");
+        });
 
-        return run.VariableStore.GetVariable<string>("value");
+        return value;
     }
 
     private static IServiceProvider Configured(params (string Key, string Value)[] values)

@@ -39,20 +39,21 @@ public class StorageAccountResourceTests(ITestOutputHelper output)
     public async Task WhatAContainerPublishesWinsOverWhatTheFileSaid()
     {
         // The whole point. The file has a placeholder; something started and learned the real port.
-        TimelineRun run = await Run(
+        await Run(
             new PublishingEnvironment("files", "DefaultEndpointsProtocol=http;AccountName=real;BlobEndpoint=http://127.0.0.1:54321/"),
-            ("StorageAccount:files:ConnectionString", "UseDevelopmentStorage=true"),
-            ("StorageAccount:files:BlobContainerName", "documents"));
+            [
+                ("StorageAccount:files:ConnectionString", "UseDevelopmentStorage=true"),
+                ("StorageAccount:files:BlobContainerName", "documents"),
+            ], run =>
+            {
+                Assert.Equal(
+                    "DefaultEndpointsProtocol=http;AccountName=real;BlobEndpoint=http://127.0.0.1:54321/",
+                    run.VariableStore.GetVariable<string>("connection"));
 
-        run.EnsureRanToCompletion();
-
-        Assert.Equal(
-            "DefaultEndpointsProtocol=http;AccountName=real;BlobEndpoint=http://127.0.0.1:54321/",
-            run.VariableStore.GetVariable<string>("connection"));
-
-        // Not published, so it still comes from the declaration - a produced value replaces one value, not
-        // the entry.
-        Assert.Equal("documents", run.VariableStore.GetVariable<string>("container"));
+                // Not published, so it still comes from the declaration - a produced value replaces one value, not
+                // the entry.
+                Assert.Equal("documents", run.VariableStore.GetVariable<string>("container"));
+            });
     }
 
     [Fact]
@@ -60,15 +61,16 @@ public class StorageAccountResourceTests(ITestOutputHelper output)
     {
         // A deployed account nobody containerises: the file is the only source, and reading through the run
         // has to work exactly as well.
-        TimelineRun run = await Run(
+        await Run(
             environment: null,
-            ("StorageAccount:files:ConnectionString", "UseDevelopmentStorage=true"),
-            ("StorageAccount:files:BlobContainerName", "documents"));
-
-        run.EnsureRanToCompletion();
-
-        Assert.Equal("UseDevelopmentStorage=true", run.VariableStore.GetVariable<string>("connection"));
-        Assert.Equal("documents", run.VariableStore.GetVariable<string>("container"));
+            [
+                ("StorageAccount:files:ConnectionString", "UseDevelopmentStorage=true"),
+                ("StorageAccount:files:BlobContainerName", "documents"),
+            ], run =>
+            {
+                Assert.Equal("UseDevelopmentStorage=true", run.VariableStore.GetVariable<string>("connection"));
+                Assert.Equal("documents", run.VariableStore.GetVariable<string>("container"));
+            });
     }
 
     [Fact]
@@ -76,20 +78,21 @@ public class StorageAccountResourceTests(ITestOutputHelper output)
     {
         // The two directions of one mapping, written in different files. If the shape publishes a value under a
         // name the resolver does not read - or the other way round - this is what says so.
-        TimelineRun run = await Run(
+        await Run(
             environment: null,
-            ("StorageAccount:files:ConnectionString", "UseDevelopmentStorage=true"),
-            ("StorageAccount:files:BlobContainerName", "blobs"),
-            ("StorageAccount:files:TableName", "tables"));
-
-        run.EnsureRanToCompletion();
-
-        Assert.Equal("UseDevelopmentStorage=true", run.VariableStore.GetVariable<string>("connection"));
-        Assert.Equal("blobs", run.VariableStore.GetVariable<string>("container"));
-        Assert.Equal("tables", run.VariableStore.GetVariable<string>("table"));
+            [
+                ("StorageAccount:files:ConnectionString", "UseDevelopmentStorage=true"),
+                ("StorageAccount:files:BlobContainerName", "blobs"),
+                ("StorageAccount:files:TableName", "tables"),
+            ], run =>
+            {
+                Assert.Equal("UseDevelopmentStorage=true", run.VariableStore.GetVariable<string>("connection"));
+                Assert.Equal("blobs", run.VariableStore.GetVariable<string>("container"));
+                Assert.Equal("tables", run.VariableStore.GetVariable<string>("table"));
+            });
     }
 
-    private async Task<TimelineRun> Run(PublishingEnvironment? environment, params (string Key, string Value)[] configured)
+    private async Task Run(PublishingEnvironment? environment, (string Key, string Value)[] configured, Action<TimelineRun> assertions)
     {
         Timeline timeline = Timeline.Create()
             .Trigger(new ResolvesStorageStep("files")).Label("resolves")
@@ -102,7 +105,7 @@ public class StorageAccountResourceTests(ITestOutputHelper output)
             builder = builder.SetEnv(environment);
         }
 
-        return await builder.RunAsync();
+        await builder.RunAsync(assertions);
     }
 
     private static IServiceProvider Configured(params (string Key, string Value)[] values)

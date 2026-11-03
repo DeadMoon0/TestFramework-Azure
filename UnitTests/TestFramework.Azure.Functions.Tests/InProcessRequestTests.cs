@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using TestFramework.Azure.Builder.FunctionAppBuilder.Http.Stages;
@@ -19,13 +20,13 @@ public class InProcessRequestTests
         public string Name => "echo";
     }
 
-    private static async Task<TimelineRun> RunAsync(IFunctionAppHttpPayloadStage stage)
+    private static async Task RunAsync(IFunctionAppHttpPayloadStage stage, Action<TimelineRun> assertions)
     {
         Timeline timeline = Timeline.Create().Trigger(stage.Call()).Label("call").Build();
 
         ServiceCollection services = new();
         services.AddSingleton<EchoFunction>();
-        return await timeline.SetupRun(RunServices.Owned(services.BuildServiceProvider())).RunAsync();
+        await timeline.SetupRun(RunServices.Owned(services.BuildServiceProvider())).RunAsync(assertions);
     }
 
     [Fact]
@@ -33,16 +34,16 @@ public class InProcessRequestTests
     {
         string? seen = null;
 
-        TimelineRun run = await RunAsync(AzureExt.Trigger.FunctionApp
+        await RunAsync(AzureExt.Trigger.FunctionApp
             .InProcessHttp<EchoFunction>((_, call) =>
             {
                 seen = call.HttpRequest.Headers["X-TRACE"];
                 return new OkResult();
             })
-            .WithHeader(Var.Const("x-trace"), Var.Const<string[]>(["first", "second"])));
-
-        run.EnsureRanToCompletion();
-        Assert.Equal("first, second", seen);
+            .WithHeader(Var.Const("x-trace"), Var.Const<string[]>(["first", "second"])), run =>
+            {
+                Assert.Equal("first, second", seen);
+            });
     }
 
     [Fact]
@@ -51,18 +52,18 @@ public class InProcessRequestTests
         string? method = null;
         string? body = null;
 
-        TimelineRun run = await RunAsync(AzureExt.Trigger.FunctionApp
+        await RunAsync(AzureExt.Trigger.FunctionApp
             .InProcessHttp<EchoFunction>(async (_, call) =>
             {
                 method = call.HttpRequest.Method;
                 using StreamReader reader = new(call.HttpRequest.Body);
                 body = await reader.ReadToEndAsync();
             })
-            .WithBody(Var.Const("{\"id\":42}")));
-
-        run.EnsureRanToCompletion();
-        Assert.Equal("POST", method);
-        Assert.Equal("{\"id\":42}", body);
+            .WithBody(Var.Const("{\"id\":42}")), run =>
+            {
+                Assert.Equal("POST", method);
+                Assert.Equal("{\"id\":42}", body);
+            });
     }
 
     [Fact]
@@ -70,13 +71,13 @@ public class InProcessRequestTests
     {
         string? name = null;
 
-        TimelineRun run = await RunAsync(AzureExt.Trigger.FunctionApp
+        await RunAsync(AzureExt.Trigger.FunctionApp
             .InProcessHttp<EchoFunction>((function, call) =>
             {
                 name = call.GetService<EchoFunction>() == function ? function.Name : null;
-            }));
-
-        run.EnsureRanToCompletion();
-        Assert.Equal("echo", name);
+            }), run =>
+            {
+                Assert.Equal("echo", name);
+            });
     }
 }

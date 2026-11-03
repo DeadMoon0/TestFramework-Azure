@@ -62,11 +62,10 @@ public class SqlDbContextRegistryTests(ITestOutputHelper output)
     {
         // The whole point. The file carries a placeholder; something started and learned the real port, and
         // the context that comes out is pointed at the second one without the caller doing anything.
-        TimelineRun run = await Run(new PublishingEnvironment("orders", "Server=127.0.0.1,49999;Database=orders;User Id=sa;Password=x"));
-
-        run.EnsureRanToCompletion();
-
-        AssertPointsAt(run, server: "127.0.0.1,49999", database: "orders", user: "sa");
+        await Run(new PublishingEnvironment("orders", "Server=127.0.0.1,49999;Database=orders;User Id=sa;Password=x"), run =>
+        {
+            AssertPointsAt(run, server: "127.0.0.1,49999", database: "orders", user: "sa");
+        });
     }
 
     [Fact]
@@ -74,11 +73,10 @@ public class SqlDbContextRegistryTests(ITestOutputHelper output)
     {
         // A deployed database: the entry is the only source, and building a context from it has to work
         // exactly as well as reading the store did.
-        TimelineRun run = await Run(environment: null);
-
-        run.EnsureRanToCompletion();
-
-        Assert.Contains("localhost", run.VariableStore.GetVariable<string>("connection")!, StringComparison.Ordinal);
+        await Run(environment: null, run =>
+        {
+            Assert.Contains("localhost", run.VariableStore.GetVariable<string>("connection")!, StringComparison.Ordinal);
+        });
     }
 
     [Fact]
@@ -90,7 +88,7 @@ public class SqlDbContextRegistryTests(ITestOutputHelper output)
         // EF's business, and prying it out means reaching for EF internals.
         bool configured = false;
 
-        TimelineRun run = await Run(
+        await Run(
             new PublishingEnvironment("orders", "Server=127.0.0.1,49999;Database=orders"),
             configure: (services, builder) =>
             {
@@ -99,23 +97,21 @@ public class SqlDbContextRegistryTests(ITestOutputHelper output)
                 Assert.NotNull(services);
                 builder.EnableSensitiveDataLogging();
                 configured = true;
+            }, assertions: run =>
+            {
+                Assert.True(configured, "the configure callback never ran, so 'everything else is yours' is not true");
+
+                // And it did not cost the coordinate: the callback runs after the connection is set, which is the
+                // ordering the design rests on - a caller who saw an unset connection would reasonably set one.
+                AssertPointsAt(run, server: "127.0.0.1,49999", database: "orders", user: "");
             });
-
-        run.EnsureRanToCompletion();
-
-        Assert.True(configured, "the configure callback never ran, so 'everything else is yours' is not true");
-
-        // And it did not cost the coordinate: the callback runs after the connection is set, which is the
-        // ordering the design rests on - a caller who saw an unset connection would reasonably set one.
-        AssertPointsAt(run, server: "127.0.0.1,49999", database: "orders", user: "");
     }
 
     [Fact]
     public async Task AnIdentifierNobodyRegisteredIsRefusedByName()
     {
-        TimelineRun run = await Run(environment: null, resolves: "invoices");
-
-        TimelineRunFailedException failure = Assert.Throws<TimelineRunFailedException>(run.EnsureRanToCompletion);
+        TimelineRunFailedException failure = await Assert.ThrowsAsync<TimelineRunFailedException>(
+            () => Run(environment: null, resolves: "invoices", assertions: _ => { }));
 
         Assert.Contains("invoices", failure.ToString(), StringComparison.Ordinal);
         Assert.Contains("AddForIdentifier", failure.ToString(), StringComparison.Ordinal);
@@ -142,15 +138,15 @@ public class SqlDbContextRegistryTests(ITestOutputHelper output)
         services.AddSqlArtifactContexts(registry => registry.AddForIdentifier<ProbeContext>("orders", options => new ProbeContext(options)));
         services.AddSqlArtifactContexts(registry => registry.AddForIdentifier<ProbeContext>("invoices", options => new ProbeContext(options)));
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(new BuildsContextStep("orders")).Label("orders")
             .Trigger(new BuildsContextStep("invoices")).Label("invoices")
             .Build()
             .SetupRun(services.BuildServiceProvider(), output.WriteLine)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-        Assert.Equal("invoices", new SqlConnectionStringBuilder(run.VariableStore.GetVariable<string>("connection")).InitialCatalog);
+            .RunAsync(run =>
+            {
+                Assert.Equal("invoices", new SqlConnectionStringBuilder(run.VariableStore.GetVariable<string>("connection")).InitialCatalog);
+            });
     }
 
     [Fact]
@@ -200,8 +196,9 @@ public class SqlDbContextRegistryTests(ITestOutputHelper output)
         Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(5), $"readiness ran for {elapsed.Elapsed} with the deadline already gone");
     }
 
-    private async Task<TimelineRun> Run(
+    private async Task Run(
         PublishingEnvironment? environment,
+        Action<TimelineRun> assertions,
         string resolves = "orders",
         Action<IServiceProvider, DbContextOptionsBuilder<ProbeContext>>? configure = null)
     {
@@ -232,7 +229,7 @@ public class SqlDbContextRegistryTests(ITestOutputHelper output)
             builder = builder.SetEnv(environment);
         }
 
-        return await builder.RunAsync();
+        await builder.RunAsync(assertions);
     }
 
     /// <summary>Stands in for the SQL container: it starts, then it knows its port.</summary>

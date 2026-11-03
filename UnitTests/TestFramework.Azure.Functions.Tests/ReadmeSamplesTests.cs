@@ -13,15 +13,15 @@ namespace TestFramework.Azure.Functions.Tests;
 // If you update a test here, update the corresponding README sample as well.
 public class ReadmeSamplesTests
 {
-    private static async Task<TimelineRun> RunAsync<TResult>(RecordingFunctionHost host, Step<TResult> step, string routePrefix = "api")
+    private static async Task RunAsync<TResult>(RecordingFunctionHost host, Step<TResult> step, Action<TimelineRun> assertions, string routePrefix = "api")
         where TResult : StepResultContext
     {
         await using ServiceProvider services = host.Services("Default", routePrefix);
-        return await Timeline.Create()
+        await Timeline.Create()
             .Trigger(step)
             .Build()
             .SetupRun(services)
-            .RunAsync();
+            .RunAsync(assertions);
     }
 
     [Fact]
@@ -29,14 +29,14 @@ public class ReadmeSamplesTests
     {
         await using RecordingFunctionHost host = await RecordingFunctionHost.StartAsync();
 
-        TimelineRun run = await RunAsync(host,
-            AzureExt.Trigger.FunctionApp.Http("Default").SelectEndpointWithMethod<OrdersFunction>(nameof(OrdersFunction.Run)).Call());
-
-        run.EnsureRanToCompletion();
-        RecordingFunctionHost.Request request = Assert.Single(host.Requests);
-        Assert.Equal(HttpMethod.Post, request.Method);
-        Assert.Equal("/api/orders", request.Path);
-        Assert.Equal("function-key", request.FunctionKey);
+        await RunAsync(host,
+            AzureExt.Trigger.FunctionApp.Http("Default").SelectEndpointWithMethod<OrdersFunction>(nameof(OrdersFunction.Run)).Call(), run =>
+            {
+                RecordingFunctionHost.Request request = Assert.Single(host.Requests);
+                Assert.Equal(HttpMethod.Post, request.Method);
+                Assert.Equal("/api/orders", request.Path);
+                Assert.Equal("function-key", request.FunctionKey);
+            });
     }
 
     [Fact]
@@ -65,15 +65,15 @@ public class ReadmeSamplesTests
     {
         await using RecordingFunctionHost host = await RecordingFunctionHost.StartAsync();
 
-        TimelineRun run = await RunAsync(host,
+        await RunAsync(host,
             AzureExt.Trigger.FunctionApp.Http("Default")
                 .SelectEndpointWithMethod<MultiVerbFunction>(nameof(MultiVerbFunction.Run), HttpMethod.Post)
-                .Call());
-
-        run.EnsureRanToCompletion();
-        RecordingFunctionHost.Request request = Assert.Single(host.Requests);
-        Assert.Equal(HttpMethod.Post, request.Method);
-        Assert.Equal("/api/orders", request.Path);
+                .Call(), run =>
+                {
+                    RecordingFunctionHost.Request request = Assert.Single(host.Requests);
+                    Assert.Equal(HttpMethod.Post, request.Method);
+                    Assert.Equal("/api/orders", request.Path);
+                });
     }
 
     [Fact]
@@ -81,11 +81,11 @@ public class ReadmeSamplesTests
     {
         await using RecordingFunctionHost host = await RecordingFunctionHost.StartAsync();
 
-        TimelineRun run = await RunAsync(host,
-            AzureExt.Trigger.FunctionApp.Http("Default").SelectEndpointWithMethod<RoutelessFunction>(nameof(RoutelessFunction.Run)).Call());
-
-        run.EnsureRanToCompletion();
-        Assert.Equal("/api/Run", Assert.Single(host.Requests).Path);
+        await RunAsync(host,
+            AzureExt.Trigger.FunctionApp.Http("Default").SelectEndpointWithMethod<RoutelessFunction>(nameof(RoutelessFunction.Run)).Call(), run =>
+            {
+                Assert.Equal("/api/Run", Assert.Single(host.Requests).Path);
+            });
     }
 
     [Fact]
@@ -93,12 +93,12 @@ public class ReadmeSamplesTests
     {
         await using RecordingFunctionHost host = await RecordingFunctionHost.StartAsync();
 
-        TimelineRun run = await RunAsync(host,
+        await RunAsync(host,
             AzureExt.Trigger.FunctionApp.Http("Default").SelectEndpointWithMethod<OrdersFunction>(nameof(OrdersFunction.Run)).Call(),
-            routePrefix: string.Empty);
-
-        run.EnsureRanToCompletion();
-        Assert.Equal("/orders", Assert.Single(host.Requests).Path);
+            routePrefix: string.Empty, assertions: run =>
+            {
+                Assert.Equal("/orders", Assert.Single(host.Requests).Path);
+            });
     }
 
     [Fact]
@@ -116,14 +116,14 @@ public class ReadmeSamplesTests
     {
         await using RecordingFunctionHost host = await RecordingFunctionHost.StartAsync();
 
-        TimelineRun run = await RunAsync(host,
-            AzureExt.Trigger.FunctionApp.Managed<CleanupFunction>("Default", nameof(CleanupFunction.Run)));
-
-        run.EnsureRanToCompletion();
-        RecordingFunctionHost.Request request = Assert.Single(host.Requests);
-        Assert.Equal(HttpMethod.Post, request.Method);
-        Assert.Equal("/admin/functions/NightlyCleanup", request.Path);
-        Assert.Equal("master-key", request.FunctionKey);
+        await RunAsync(host,
+            AzureExt.Trigger.FunctionApp.Managed<CleanupFunction>("Default", nameof(CleanupFunction.Run)), run =>
+            {
+                RecordingFunctionHost.Request request = Assert.Single(host.Requests);
+                Assert.Equal(HttpMethod.Post, request.Method);
+                Assert.Equal("/admin/functions/NightlyCleanup", request.Path);
+                Assert.Equal("master-key", request.FunctionKey);
+            });
     }
 
     [Fact]

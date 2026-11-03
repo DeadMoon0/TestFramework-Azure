@@ -23,7 +23,7 @@ public class InProcessHttpResultTests
     {
     }
 
-    private static async Task<TimelineRun> CallAsync(Func<OrderFunction, IActionResult> handler)
+    private static async Task CallAsync(Func<OrderFunction, IActionResult> handler, Action<TimelineRun> assertions)
     {
         Timeline timeline = Timeline.Create()
             .Trigger(AzureExt.Trigger.FunctionApp.InProcessHttp<OrderFunction>((function, _) => handler(function)).Call()).Label("call")
@@ -32,63 +32,80 @@ public class InProcessHttpResultTests
         ServiceCollection services = new();
         services.AddSingleton<OrderFunction>();
 
-        return await timeline.SetupRun(Core.Timelines.RunServices.Owned(services.BuildServiceProvider())).RunAsync();
+        await timeline.SetupRun(Core.Timelines.RunServices.Owned(services.BuildServiceProvider())).RunAsync(assertions);
     }
 
     private static HttpResponseResultContext Response(TimelineRun run)
     {
-        run.EnsureRanToCompletion();
         return Assert.IsType<HttpResponseResultContext>(run.Step("call").LastResult.Result);
     }
 
     [Fact]
     public async Task AnObjectIsAnsweredAsJson_AsTheHostWould()
     {
-        HttpResponseResultContext response = Response(await CallAsync(_ => new OkObjectResult(new Order(7, "open"))));
+        await CallAsync(_ => new OkObjectResult(new Order(7, "open")), run =>
+        {
+            HttpResponseResultContext response = Response(run);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("{\"id\":7,\"status\":\"open\"}", response.Body);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("{\"id\":7,\"status\":\"open\"}", response.Body);
+        });
     }
 
     [Fact]
     public async Task AStringIsAnsweredAsText()
     {
-        HttpResponseResultContext response = Response(await CallAsync(_ => new OkObjectResult("accepted")));
+        await CallAsync(_ => new OkObjectResult("accepted"), run =>
+        {
+            HttpResponseResultContext response = Response(run);
 
-        Assert.Equal("accepted", response.Body);
+            Assert.Equal("accepted", response.Body);
+        });
     }
 
     [Fact]
     public async Task TheResultsStatusIsKept()
     {
-        HttpResponseResultContext response = Response(await CallAsync(_ => new BadRequestObjectResult(new Order(7, "invalid"))));
+        await CallAsync(_ => new BadRequestObjectResult(new Order(7, "invalid")), run =>
+        {
+            HttpResponseResultContext response = Response(run);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        });
     }
 
     [Fact]
     public async Task ContentKeepsItsContentType()
     {
-        HttpResponseResultContext response = Response(await CallAsync(_ => new ContentResult { Content = "<p>hi</p>", ContentType = "text/html", StatusCode = 201 }));
+        await CallAsync(_ => new ContentResult { Content = "<p>hi</p>", ContentType = "text/html", StatusCode = 201 }, run =>
+        {
+            HttpResponseResultContext response = Response(run);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal("<p>hi</p>", response.Body);
-        Assert.Contains(response.Headers, header => header.Value is [var value] && value.StartsWith("text/html", StringComparison.Ordinal));
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            Assert.Equal("<p>hi</p>", response.Body);
+            Assert.Contains(response.Headers, header => header.Value is [var value] && value.StartsWith("text/html", StringComparison.Ordinal));
+        });
     }
 
     [Fact]
     public async Task NoResultIsAnEmptyOk()
     {
-        HttpResponseResultContext response = Response(await CallAsync(_ => null!));
+        await CallAsync(_ => null!, run =>
+        {
+            HttpResponseResultContext response = Response(run);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        });
     }
 
     [Fact]
     public async Task AResultTheHostCannotAnswer_FailsTheStepAsAConfigurationMistake()
     {
-        TimelineRun run = await CallAsync(_ => new RedirectResult("https://example.invalid/"));
-
-        Assert.IsType<FrameworkConfigurationException>(run.Step("call").LastResult.Exception);
+        await CallAsync(_ => new RedirectResult("https://example.invalid/"),
+            run =>
+            {
+                run.ExpectIncomplete();
+                Assert.IsType<FrameworkConfigurationException>(run.Step("call").LastResult.Exception);
+            });
     }
 }

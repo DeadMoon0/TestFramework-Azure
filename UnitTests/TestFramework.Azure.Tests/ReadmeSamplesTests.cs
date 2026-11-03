@@ -100,11 +100,11 @@ public class ReadmeSamplesTests
             .Trigger(AzureExt.Trigger.FunctionApp.Http("Default").SelectFunction("Run", HttpMethod.Post).Call())
             .Build();
 
-        TimelineRun run = await timeline.SetupRun(runtime.ServiceProvider).RunAsync();
-
-        run.EnsureRanToCompletion();
-        Assert.Equal(new Uri("https://functions.test/api/Run"), sender.Request!.RequestUri);
-        Assert.Equal(HttpMethod.Post, sender.Request!.Method);
+        await timeline.SetupRun(runtime.ServiceProvider).RunAsync(run =>
+        {
+            Assert.Equal(new Uri("https://functions.test/api/Run"), sender.Request!.RequestUri);
+            Assert.Equal(HttpMethod.Post, sender.Request!.Method);
+        });
     }
 
     [Fact]
@@ -123,16 +123,16 @@ public class ReadmeSamplesTests
             services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { HttpFactory = new FakeHttpComponentFactory(sender) });
         });
 
-        TimelineRun run = await Timeline.Create()
+        await Timeline.Create()
             .Trigger(AzureExt.Trigger.FunctionApp.ManagedFunction("Default", "NightlyCleanup"))
             .Build()
             .SetupRun(runtime.ServiceProvider)
-            .RunAsync();
-
-        run.EnsureRanToCompletion();
-        Assert.Equal(new Uri("https://functions.test/admin/functions/NightlyCleanup"), sender.Request!.RequestUri);
-        Assert.Equal(HttpMethod.Post, sender.Request!.Method);
-        Assert.Equal("master-key", Assert.Single(sender.Request.Headers.GetValues("x-functions-key")));
+            .RunAsync(run =>
+            {
+                Assert.Equal(new Uri("https://functions.test/admin/functions/NightlyCleanup"), sender.Request!.RequestUri);
+                Assert.Equal(HttpMethod.Post, sender.Request!.Method);
+                Assert.Equal("master-key", Assert.Single(sender.Request.Headers.GetValues("x-functions-key")));
+            });
     }
 
     [Fact]
@@ -160,16 +160,16 @@ public class ReadmeSamplesTests
                     .Call())
             .Build();
 
-        TimelineRun run = await timeline.SetupRun(runtime.ServiceProvider).RunAsync();
-
-        run.EnsureRanToCompletion();
-        Assert.NotNull(sender.Request);
-        Assert.Equal(HttpMethod.Post, sender.Request!.Method);
-        Assert.Equal(new Uri("https://functions.test/api/orders/42"), sender.Request.RequestUri);
-        Assert.Equal("function-key", Assert.Single(sender.Request.Headers.GetValues("x-functions-key")));
-        Assert.Equal("order-42", Assert.Single(sender.Request.Headers.GetValues("x-correlation-id")));
-        Assert.Equal("lab", Assert.Single(sender.Request.Headers.GetValues("x-tenant")));
-        Assert.Equal("{\"id\":42}", Assert.Single(sender.RequestBodies));
+        await timeline.SetupRun(runtime.ServiceProvider).RunAsync(run =>
+        {
+            Assert.NotNull(sender.Request);
+            Assert.Equal(HttpMethod.Post, sender.Request!.Method);
+            Assert.Equal(new Uri("https://functions.test/api/orders/42"), sender.Request.RequestUri);
+            Assert.Equal("function-key", Assert.Single(sender.Request.Headers.GetValues("x-functions-key")));
+            Assert.Equal("order-42", Assert.Single(sender.Request.Headers.GetValues("x-correlation-id")));
+            Assert.Equal("lab", Assert.Single(sender.Request.Headers.GetValues("x-tenant")));
+            Assert.Equal("{\"id\":42}", Assert.Single(sender.RequestBodies));
+        });
     }
 
     [Fact]
@@ -243,19 +243,19 @@ public class ReadmeSamplesTests
             .Label("logic-call")
             .Build();
 
-        TimelineRun run = await timeline.SetupRun(runtime.ServiceProvider).RunAsync();
+        await timeline.SetupRun(runtime.ServiceProvider).RunAsync(run =>
+        {
+            LogicAppExecutionResult result = Assert.IsType<LogicAppExecutionResult>(run.Step("logic-call").LastResult.Result);
+            Assert.Equal(LogicAppRunStatus.Succeeded, result.RunStatus);
+            Assert.Equal("{\"message\":\"captured\"}", result.ResponseBody);
+            // The real invoke must use the unredacted callback URL...
+            Assert.Equal(new Uri("https://logic.test/invoke/manual?sig=abc"), sender.Requests[1].RequestUri);
+            Assert.Equal("{\"id\":42}", sender.RequestBodies[1]);
 
-        run.EnsureRanToCompletion();
-        LogicAppExecutionResult result = Assert.IsType<LogicAppExecutionResult>(run.Step("logic-call").LastResult.Result);
-        Assert.Equal(LogicAppRunStatus.Succeeded, result.RunStatus);
-        Assert.Equal("{\"message\":\"captured\"}", result.ResponseBody);
-        // The real invoke must use the unredacted callback URL...
-        Assert.Equal(new Uri("https://logic.test/invoke/manual?sig=abc"), sender.Requests[1].RequestUri);
-        Assert.Equal("{\"id\":42}", sender.RequestBodies[1]);
-
-        // ...while the result, which is rendered into logs, reports and the DebugUI, must not.
-        Assert.Equal("https://logic.test/invoke/manual?sig=***redacted***", result.InvokeUri);
-        Assert.DoesNotContain("sig=abc", result.ToString(), StringComparison.Ordinal);
+            // ...while the result, which is rendered into logs, reports and the DebugUI, must not.
+            Assert.Equal("https://logic.test/invoke/manual?sig=***redacted***", result.InvokeUri);
+            Assert.DoesNotContain("sig=abc", result.ToString(), StringComparison.Ordinal);
+        });
     }
 
     [Fact]
@@ -312,11 +312,11 @@ public class ReadmeSamplesTests
                     Var.Ref<LogicAppRunContext>("logicRun")))
             .Build();
 
-        TimelineRun run = await timeline.SetupRun(runtime.ServiceProvider).RunAsync();
-
-        run.EnsureRanToCompletion();
-        Assert.Contains(sender.RequestUris, uri => uri == "https://logic-consumption.test/workflows/OrderProcessor/triggers/manual/paths/invoke?sig=abc");
-        Assert.Contains(sender.RequestUris, uri => uri!.Contains("/runs/run-consumption-123", StringComparison.Ordinal));
+        await timeline.SetupRun(runtime.ServiceProvider).RunAsync(run =>
+        {
+            Assert.Contains(sender.RequestUris, uri => uri == "https://logic-consumption.test/workflows/OrderProcessor/triggers/manual/paths/invoke?sig=abc");
+            Assert.Contains(sender.RequestUris, uri => uri!.Contains("/runs/run-consumption-123", StringComparison.Ordinal));
+        });
     }
 
     [Fact]

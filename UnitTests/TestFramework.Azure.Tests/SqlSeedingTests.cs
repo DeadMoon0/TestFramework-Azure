@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,38 @@ public class SqlSeedingTests
 
         Assert.NotEqual(0, generated);
         Assert.Equal(0, shop.Read(db => db.Orders.Count()));
+    }
+
+    [Fact]
+    public async Task One_seeded_row_handed_to_two_runs_is_inserted_by_each_and_stays_as_declared()
+    {
+        // A reused timeline or artifact set hands the same row object to every run.
+        Order declared = new() { Name = "shared" };
+        Shop first = new();
+        Shop second = new();
+
+        await new SqlDatabaseRowArtifactDescriber<Order>().Setup(first.Context, new SqlDatabaseRowArtifactData<Order>(declared), new SqlDatabaseRowArtifactReference<Order>("shop"));
+        await new SqlDatabaseRowArtifactDescriber<Order>().Setup(second.Context, new SqlDatabaseRowArtifactData<Order>(declared), new SqlDatabaseRowArtifactReference<Order>("shop"));
+
+        Assert.Equal(0, declared.Id);
+        Assert.Equal(["shared"], first.Read(db => db.Orders.Select(order => order.Name).ToArray()));
+        Assert.Equal(["shared"], second.Read(db => db.Orders.Select(order => order.Name).ToArray()));
+    }
+
+    [Fact]
+    public async Task A_seeded_row_is_inserted_with_the_rows_it_carries_and_they_too_stay_as_declared()
+    {
+        Order declared = new() { Name = "with-lines", Lines = [new OrderLine { Sku = "a" }, new OrderLine { Sku = "b" }] };
+        Shop first = new();
+        Shop second = new();
+
+        await new SqlDatabaseRowArtifactDescriber<Order>().Setup(first.Context, new SqlDatabaseRowArtifactData<Order>(declared), new SqlDatabaseRowArtifactReference<Order>("shop"));
+        await new SqlDatabaseRowArtifactDescriber<Order>().Setup(second.Context, new SqlDatabaseRowArtifactData<Order>(declared), new SqlDatabaseRowArtifactReference<Order>("shop"));
+
+        Assert.Equal(["a", "b"], first.Read(db => db.Lines.Select(line => line.Sku).AsEnumerable().Order().ToArray()));
+        Assert.Equal(["a", "b"], second.Read(db => db.Lines.Select(line => line.Sku).AsEnumerable().Order().ToArray()));
+        Assert.Equal(0, declared.Id);
+        Assert.All(declared.Lines, line => Assert.Equal(0, line.Id));
     }
 
     [Fact]
@@ -93,11 +126,16 @@ public class SqlSeedingTests
 
         public DbSet<Tag> Tags => Set<Tag>();
 
+        public DbSet<OrderLine> Lines => Set<OrderLine>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Order>().HasKey(order => order.Id);
             modelBuilder.Entity<Order>().Property(order => order.Id).ValueGeneratedOnAdd();
             modelBuilder.Entity<Tag>().HasKey(tag => tag.Code);
+            modelBuilder.Entity<OrderLine>().HasKey(line => line.Id);
+            modelBuilder.Entity<OrderLine>().Property(line => line.Id).ValueGeneratedOnAdd();
+            modelBuilder.Entity<Order>().HasMany(order => order.Lines).WithOne().HasForeignKey(line => line.OrderId);
         }
     }
 
@@ -106,6 +144,17 @@ public class SqlSeedingTests
         public int Id { get; set; }
 
         public string Name { get; set; } = "";
+
+        public List<OrderLine> Lines { get; set; } = [];
+    }
+
+    public sealed class OrderLine
+    {
+        public int Id { get; set; }
+
+        public int OrderId { get; set; }
+
+        public string Sku { get; set; } = "";
     }
 
     public sealed class Tag

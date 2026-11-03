@@ -438,7 +438,7 @@ sequenceDiagram
     Test->>TL: .Trigger(AzureExt.Trigger.FunctionApp.Http("myApp")...)
     Test->>TL: .RegisterArtifact("output-doc", cosmosRef)
     Test->>TL: .CaptureArtifactVersion("output-doc")
-    Test->>TL: .Build() + .SetupRun() + .RunAsync()
+    Test->>TL: .Build() + .SetupRun() + .RunAsync(run => ...)
 
     Note over TL: Main stage begins
     TL->>BS: Setup("input-blob")
@@ -457,8 +457,8 @@ sequenceDiagram
     TL->>BS: Deconstruct("input-blob")
     BS->>BLOB: DeleteAsync()
 
-    TL-->>TR: TimelineRun (frozen)
-    Test->>TR: run.Artifact~CosmosData~("output-doc").Should()...
+    TL-->>TR: TimelineRun (frozen), handed to the callback
+    Test->>TR: run.Artifact~CosmosData~("output-doc").Should()... inside the callback
 ```
 
 ### 6.2 Scenario: Service Bus Send + Receive with Temp Subscription

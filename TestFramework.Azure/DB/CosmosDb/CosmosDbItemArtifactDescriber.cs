@@ -105,7 +105,22 @@ public class CosmosDbItemArtifactDescriber<TItem> : ArtifactDescriber<CosmosDbIt
         // The container is the environment's to create, with the partition key it was designed with; the artifact
         // writes the item only.
         context.Logger.LogInformation($"Upserting Cosmos item: {reference.GetId(context.Variables)} {reference.GetPartitionKey(context.Variables)}");
-        await container.UpsertItemAsync(data.Item, reference.GetPartitionKey(context.Variables), context.Deadline.Token);
+        try
+        {
+            await container.UpsertItemAsync(data.Item, reference.GetPartitionKey(context.Variables), context.Deadline.Token);
+        }
+        catch (CosmosException exception) when (exception.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            throw new FrameworkConfigurationException(
+                $"Cosmos container '{config.ContainerName}' in database '{config.DatabaseName}' of '{reference.DbIdentifier}' does not exist. Artifacts write items and never create containers.", exception)
+            {
+                RecoverySteps =
+                [
+                    "In a container environment, give the Cosmos definition a PartitionKeyPath (or a model type), so the environment creates the container.",
+                    "Against a deployed account, create the container with the deployment.",
+                ],
+            };
+        }
 
         context.Logger.LogInformation($"Upserted item to Cosmos DB: {reference.GetId(context.Variables)} {reference.GetPartitionKey(context.Variables)}");
     }

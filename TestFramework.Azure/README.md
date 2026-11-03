@@ -235,9 +235,7 @@ Timeline timeline = Timeline.Create()
 
 // The provider owns the cached Azure SDK clients - a Service Bus connection, a Cosmos pool - so dispose it.
 await using ServiceProvider services = config.BuildServiceProvider();
-TimelineRun run = await timeline.SetupRun(services).RunAsync();
-
-run.EnsureRanToCompletion();
+await timeline.SetupRun(services).RunAsync();
 ```
 
 `SelectFunction(name, method)` calls `{RoutePrefix}/{name}` and needs nothing from the function's code. To read the
@@ -326,12 +324,12 @@ Timeline timeline = Timeline.Create()
 
 // The provider owns the cached Azure SDK clients - a Service Bus connection, a Cosmos pool - so dispose it.
 await using ServiceProvider services = config.BuildServiceProvider();
-TimelineRun run = await timeline.SetupRun(services).RunAsync();
-
-run.EnsureRanToCompletion();
-LogicAppExecutionResult result = Assert.IsType<LogicAppExecutionResult>(run.Step("logic-call").LastResult.Result);
-Assert.Equal(LogicAppRunStatus.Succeeded, result.RunStatus);
-Assert.Equal(HttpStatusCode.Accepted, result.StatusCode);
+await timeline.SetupRun(services).RunAsync(run =>
+{
+    LogicAppExecutionResult result = Assert.IsType<LogicAppExecutionResult>(run.Step("logic-call").LastResult.Result);
+    Assert.Equal(LogicAppRunStatus.Succeeded, result.RunStatus);
+    Assert.Equal(HttpStatusCode.Accepted, result.StatusCode);
+});
 ```
 
 Use `RunCompleted(...)` and `RunReachedStatus(...)` only for stateful workflows. When Docker-hosted Logic App definitions are known to be stateless, the framework now fails fast with a message that points you to `CallAndCapture()`.
