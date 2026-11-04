@@ -41,9 +41,9 @@ internal static class ResourceContract
 
     public static IReadOnlyList<Capability> CapabilitiesOf(Axis axis) => axis switch
     {
-        Axis.Data => [Capability.Reference, Capability.Finder, Capability.Seed, Capability.SetSeed, Capability.ResultHandle, Capability.ValueAccessor, Capability.StoreAccessor, Capability.AppearanceEvent, Capability.Liveness],
-        Axis.Messaging => [Capability.SendTrigger, Capability.ReceiveEvent, Capability.Liveness],
-        Axis.Compute => [Capability.InvokeTrigger, Capability.CompletionEvent, Capability.Liveness],
+        Axis.Data => [Capability.Reference, Capability.Finder, Capability.Seed, Capability.SetSeed, Capability.ResultHandle, Capability.ValueAccessor, Capability.StoreAccessor, Capability.AppearanceEvent, Capability.Liveness, Capability.AppConfigAddress],
+        Axis.Messaging => [Capability.SendTrigger, Capability.ReceiveEvent, Capability.Liveness, Capability.AppConfigAddress],
+        Axis.Compute => [Capability.InvokeTrigger, Capability.CompletionEvent, Capability.Liveness, Capability.AppConfigAddress],
         _ => throw new ArgumentOutOfRangeException(nameof(axis), axis, null),
     };
 
@@ -71,6 +71,7 @@ internal static class ResourceContract
         Capability.InvokeTrigger => $"AzureExt.Trigger.{kind.Stem}.Http",
         Capability.CompletionEvent => $"AzureExt.Event.{kind.Stem}.RunCompleted",
         Capability.Liveness => $"AzureExt.Trigger.IsLive.{kind.Stem}",
+        Capability.AppConfigAddress => kind.Axis == Axis.Compute ? $"map.{kind.Stem}BaseUrl" : $"map.{kind.Stem}Connection",
         _ => throw new ArgumentOutOfRangeException(nameof(capability), capability, null),
     };
 
@@ -81,6 +82,13 @@ internal static class ResourceContract
         ["AzureExt.Event.LogicApp.RunReachedStatus"] = "Waits for a named run status, not only a terminal one.",
         ["handle.Utf8Text"] = "A blob's value read as text.",
         ["handle.Metadata"] = "A blob's metadata, which its value does not carry.",
+        ["map.ServiceBusEntityPath"] = "An application names its queues and topics by path, beyond the namespace's address.",
+        ["map.ServiceBusSubscriptionName"] = "An application names the subscription it receives from.",
+        ["map.CosmosDbDatabaseName"] = "An application names the Cosmos database it uses.",
+        ["map.CosmosDbContainerName"] = "An application names the Cosmos container it uses.",
+        ["map.SqlDatabaseName"] = "An application names the SQL database it uses.",
+        ["map.BlobContainerName"] = "An application names blob containers, units the environment declares.",
+        ["map.TableName"] = "An application names tables, units the environment declares.",
     };
 
     /// <summary>Getter spellings that drifted, and the one name they should share.</summary>
@@ -188,6 +196,9 @@ internal enum Capability
     InvokeTrigger,
     CompletionEvent,
     Liveness,
+
+    /// <summary>The kind's address in an application's settings, as an app config map pattern.</summary>
+    AppConfigAddress,
 }
 
 /// <param name="Stem">The one name the kind goes by in every member.</param>

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using TestFramework.Azure.Configuration;
 using TestFramework.Azure.Extensions;
 
 namespace TestFramework.Azure.Tests.ResourceStandard;
@@ -29,6 +30,9 @@ internal sealed class AzureSurface
             ReadFacade($"{nameof(AzureExt)}.{root.Name}", root.PropertyType, members);
 
         foreach (MethodInfo extension in typeof(AzureArtifactExtension).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            Add(members, $"{ExtensionPrefix(extension)}.{extension.Name}", extension);
+
+        foreach (MethodInfo extension in typeof(AzureAppConfig).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
             Add(members, $"{ExtensionPrefix(extension)}.{extension.Name}", extension);
 
         return new AzureSurface(members.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<MethodInfo>)pair.Value));
@@ -79,6 +83,7 @@ internal sealed class AzureSurface
             "ITimelineRunBuilder" or "IRunView" => "run",
             "ArtifactStore" => "store",
             "ArtifactSet" => "set",
+            "AppConfigMapBuilder" => "map",
             _ when receiver.IsGenericType && receiver.GetGenericTypeDefinition().Name == "ArtifactHandle`1" => "handle",
             _ => receiver.Name,
         };
