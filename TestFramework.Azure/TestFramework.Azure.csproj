@@ -16,7 +16,7 @@
 		<PackageTags>Test;UnitTest;IntegrationTest;Framework;Fluent;Timeline;Azure</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<Copyright>Copyright (c) DeadMoon0 2026</Copyright>
-		<PackageReleaseNotes>BREAKING - needs TestFramework.Core 0.8.0. Artifacts no longer create blob containers, tables or Cosmos containers, and ApplyMigrationsOnFirstUse is gone: create structure with the deployment, or declare it on a container environment's definitions. One name per kind (AddCosmosDbArtifact, AddTableArtifact, Value(), GetResult, GetBody/GetHeaders/GetRunStatus), and AddSqlDatabaseArtifact reads the key from the row. New: set.Add&lt;Kind&gt;Artifact for artifact sets, a blob container per call, BlobQuery and AzureExt.Event.&lt;Kind&gt;.Appeared.</PackageReleaseNotes>
+		<PackageReleaseNotes>BREAKING - needs TestFramework.Core 0.8.0 and Config 0.5.0. Artifacts no longer create blob containers, tables or Cosmos containers, and ApplyMigrationsOnFirstUse is gone: the deployment or a container environment creates structure. One name per kind (e.g. AddCosmosDbArtifact, Value(), GetResult). New: artifact sets, BlobQuery and AzureExt.Event.&lt;Kind&gt;.Appeared.</PackageReleaseNotes>
 	</PropertyGroup>
 
 	<ItemGroup>
