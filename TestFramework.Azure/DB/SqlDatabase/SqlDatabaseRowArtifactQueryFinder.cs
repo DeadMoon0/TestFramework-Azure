@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TestFramework.Azure.Identifier;
 using TestFramework.Core.Artifacts;
+using TestFramework.Core.Steps.Options;
 using TestFramework.Core.Logging;
 using TestFramework.Core.Variables;
 
@@ -62,6 +63,13 @@ public class SqlDatabaseRowArtifactQueryFinder<TRow>
 
         SqlDatabaseRowArtifactReference<TRow> reference = BuildReference(dbContext, entity);
         return new ArtifactFinderResult(reference);
+    }
+
+    /// <inheritdoc />
+    public override void DeclareIO(StepIOContract contract)
+    {
+        ArgumentNullException.ThrowIfNull(contract);
+        contract.Input(query);
     }
 
     /// <summary>

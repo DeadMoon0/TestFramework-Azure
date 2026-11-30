@@ -10,6 +10,7 @@ using TestFramework.Azure.Configuration.SpecificConfigs;
 using TestFramework.Azure.Identifier;
 using TestFramework.Azure.Runtime;
 using TestFramework.Core.Artifacts;
+using TestFramework.Core.Steps.Options;
 using TestFramework.Core.Logging;
 using TestFramework.Core.Variables;
 
@@ -43,6 +44,13 @@ public class CosmosDbItemArtifactQueryFinder<TItem>(CosmosDbIdentifier dbIdentif
 
         ICosmosDbIdentifierResolver resolver = context.Services.GetService<ICosmosDbIdentifierResolver>() ?? new DefaultCosmosDbIdentifierResolver();
         return new ArtifactFinderResult(new CosmosDbItemArtifactReference<TItem>(dbIdentifier, resolver.ResolvePartitionKey(data), resolver.ResolveId(data)));
+    }
+
+    /// <inheritdoc />
+    public override void DeclareIO(StepIOContract contract)
+    {
+        ArgumentNullException.ThrowIfNull(contract);
+        contract.Input(query);
     }
 
     /// <summary>

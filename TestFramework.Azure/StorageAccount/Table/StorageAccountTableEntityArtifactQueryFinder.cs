@@ -10,6 +10,7 @@ using TestFramework.Azure.Configuration.SpecificConfigs;
 using TestFramework.Azure.Identifier;
 using TestFramework.Azure.Runtime;
 using TestFramework.Core.Artifacts;
+using TestFramework.Core.Steps.Options;
 using TestFramework.Core.Logging;
 using TestFramework.Core.Variables;
 
@@ -40,6 +41,14 @@ public class StorageAccountTableEntityArtifactQueryFinder<T>(StorageAccountIdent
         }
 
         return null;
+    }
+
+    /// <inheritdoc />
+    public override void DeclareIO(StepIOContract contract)
+    {
+        ArgumentNullException.ThrowIfNull(contract);
+        contract.Input(tableName);
+        contract.Input(filter);
     }
 
     /// <summary>

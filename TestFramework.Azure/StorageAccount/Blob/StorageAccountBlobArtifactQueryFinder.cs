@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using TestFramework.Azure.Identifier;
 using TestFramework.Azure.Runtime;
 using TestFramework.Core.Artifacts;
+using TestFramework.Core.Steps.Options;
 using TestFramework.Core.Steps;
 using TestFramework.Core.Variables;
 
@@ -49,6 +51,14 @@ public class StorageAccountBlobArtifactQueryFinder
         }
 
         return null;
+    }
+
+    /// <inheritdoc />
+    public override void DeclareIO(StepIOContract contract)
+    {
+        ArgumentNullException.ThrowIfNull(contract);
+        contract.Input(_containerName);
+        contract.Input(_prefix);
     }
 
     /// <summary>
