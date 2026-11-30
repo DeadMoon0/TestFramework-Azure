@@ -4,7 +4,7 @@
 		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<Title>TestFramework.Azure</Title>
-		<Version>0.6.0</Version>
+		<Version>0.7.0</Version>
 		<Authors>DeadMoon0</Authors>
 		<Product>TestFramework</Product>
 		<Description>Interact with Azure infrastructure inside of a TestFramework Timeline.</Description>
@@ -16,7 +16,7 @@
 		<PackageTags>Test;UnitTest;IntegrationTest;Framework;Fluent;Timeline;Azure</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<Copyright>Copyright (c) DeadMoon0 2026</Copyright>
-		<PackageReleaseNotes>BREAKING - needs TestFramework.Core 0.8.0 and Config 0.5.0. Artifacts no longer create blob containers, tables or Cosmos containers, and ApplyMigrationsOnFirstUse is gone: the deployment or a container environment creates structure. One name per kind (e.g. AddCosmosDbArtifact, Value(), GetResult). New: artifact sets, BlobQuery and AzureExt.Event.&lt;Kind&gt;.Appeared.</PackageReleaseNotes>
+		<PackageReleaseNotes>Needs TestFramework.Core 0.9.0. The query finders and the Function App request and route declare the variables they read, so a missing one is refused while the run is planned.</PackageReleaseNotes>
 	</PropertyGroup>
 
 	<ItemGroup>
