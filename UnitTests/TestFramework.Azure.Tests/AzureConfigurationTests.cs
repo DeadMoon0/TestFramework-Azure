@@ -2939,6 +2939,84 @@ public class AzureConfigurationTests
         Assert.True(pump.LastRequest.Value.Predicate!(receivedMessage));
     }
 
+    /// <summary>A filter's state: remembers what it has seen, so a later message is judged against earlier ones.</summary>
+    private sealed class SeenIds
+    {
+        private readonly HashSet<string> seen = [];
+
+        public bool FirstSighting(ServiceBusReceivedMessage message) => seen.Add(message.MessageId);
+    }
+
+    [Fact]
+    public async Task ServiceBusProcessEvent_AStatefulFilterReadsItsStateFromTheRun()
+    {
+        ServiceBusReceivedMessage receivedMessage = ServiceBusModelFactory.ServiceBusReceivedMessage(messageId: "m1", body: new BinaryData("payload"));
+        FakeServiceBusMessagePump pump = new() { MessageToReturn = receivedMessage };
+        RuntimeContext runtime = RuntimeContext.Create(services =>
+        {
+            services.Declare("topic", new ServiceBusConfig
+            {
+                ConnectionString = "Endpoint=sb://orders/",
+                QueueName = null,
+                TopicName = "orders-topic",
+                SubscriptionName = "default-sub",
+                RequiresSession = false,
+            });
+            services.AddSingleton<IAzureComponentFactory>(new FakeAzureComponentFactory { ServiceBusFactory = new FakeServiceBusComponentFactory(pump: pump) });
+        });
+        SeenIds seen = new();
+        runtime.VariableStore.SetVariable("seen", seen);
+
+        ServiceBusProcessEvent step = AzureExt.Event.ServiceBus.MessageReceived("topic")
+            .Where(Var.Ref<SeenIds>("seen"), (state, message) => state!.FirstSighting(message));
+
+        await step.DoEventPolling(runtime.Context);
+
+        Func<ServiceBusReceivedMessage, bool> predicate = pump.LastRequest!.Value.Predicate!;
+        Assert.True(predicate(receivedMessage));
+        Assert.False(predicate(receivedMessage));
+        Assert.False(seen.FirstSighting(receivedMessage));
+    }
+
+    [Fact]
+    public void ServiceBusProcessEvent_AStatefulFilterRequiresItsStateTyped()
+    {
+        StepIOContract contract = new();
+
+        AzureExt.Event.ServiceBus.MessageReceived("topic")
+            .Where(Var.Ref<SeenIds>("seen"), (state, message) => state!.FirstSighting(message))
+            .DeclareIO(contract);
+
+        StepIOEntry input = Assert.Single(contract.Inputs);
+        Assert.Equal(("seen", typeof(SeenIds), true), (input.Key, input.DeclaredType, input.Required));
+    }
+
+    [Fact]
+    public void ServiceBusProcessEvent_APlainFilterStaysAnOptionalInput()
+    {
+        StepIOContract contract = new();
+
+        AzureExt.Event.ServiceBus.MessageReceived("topic")
+            .Where(Var.Ref<Func<ServiceBusReceivedMessage, bool>>("filter"))
+            .DeclareIO(contract);
+
+        StepIOEntry input = Assert.Single(contract.Inputs);
+        Assert.Equal(("filter", false), (input.Key, input.Required));
+    }
+
+    [Fact]
+    public void ServiceBusProcessEvent_TheLastFilterWins()
+    {
+        StepIOContract contract = new();
+
+        AzureExt.Event.ServiceBus.MessageReceived("topic")
+            .Where(Var.Ref<SeenIds>("seen"), (state, message) => state!.FirstSighting(message))
+            .Where(Var.Ref<Func<ServiceBusReceivedMessage, bool>>("filter"))
+            .DeclareIO(contract);
+
+        Assert.Equal("filter", Assert.Single(contract.Inputs).Key);
+    }
+
     [Fact]
     public async Task ServiceBusProcessEvent_AllowsQueueConfigWithoutSubscription_NonSession()
     {

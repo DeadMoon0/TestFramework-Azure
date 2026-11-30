@@ -49,7 +49,7 @@
     - AzureExt.Trigger.LogicApp.Http("logic").Workflow("StatelessWorkflow").Manual().CallAndCapture()
     - AzureExt.Event.LogicApp.RunCompleted("logic", runId, workflowName) is for stateful workflows only
     - AzureExt.Trigger.ServiceBus.Send("configName", message)
-    - AzureExt.Event.ServiceBus.MessageReceived("configName").WithMessageId(v).WithCorrelationId(v).Where(v).CompleteMessage(false).WithTempSubscription(); each narrowing returns a new event
+    - AzureExt.Event.ServiceBus.MessageReceived("configName").WithMessageId(v).WithCorrelationId(v).Where(v).CompleteMessage(false).WithTempSubscription(); each narrowing returns a new event; Where(stateVar, (state, message) => bool) filters with run state, declared as a required input
     - AzureExt.Trigger.IsLive.CosmosDb("configName")
     - AzureExt.ArtifactFinder.DB.CosmosDbQuery<T>("configName", queryDefinition)
     - Config extensions such as LoadAzureConfig() prepare Azure-specific configuration.

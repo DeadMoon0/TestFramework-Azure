@@ -33,14 +33,14 @@ public sealed class ServiceBusProcessEvent
     private readonly ServiceBusIdentifier identifier;
     private readonly VariableReference<string>? messageId;
     private readonly VariableReference<string>? correlationId;
-    private readonly VariableReference<Func<ServiceBusReceivedMessage, bool>>? predicate;
+    private readonly MessagePredicate? predicate;
     private readonly VariableReference<bool>? completeMessage;
     private readonly VariableReference<bool>? createTempSubscription;
 
     /// <summary>
     /// Created by <c>AzureExt.Event.ServiceBus.MessageReceived</c> and narrowed with the <c>With...</c> methods.
     /// </summary>
-    internal ServiceBusProcessEvent(ServiceBusIdentifier identifier, VariableReference<string>? messageId = null, VariableReference<string>? correlationId = null, VariableReference<Func<ServiceBusReceivedMessage, bool>>? predicate = null, VariableReference<bool>? completeMessage = null, VariableReference<bool>? createTempSubscription = null)
+    internal ServiceBusProcessEvent(ServiceBusIdentifier identifier, VariableReference<string>? messageId = null, VariableReference<string>? correlationId = null, MessagePredicate? predicate = null, VariableReference<bool>? completeMessage = null, VariableReference<bool>? createTempSubscription = null)
     {
         this.identifier = identifier;
         this.messageId = messageId;
@@ -83,7 +83,72 @@ public sealed class ServiceBusProcessEvent
     public ServiceBusProcessEvent Where(VariableReference<Func<ServiceBusReceivedMessage, bool>> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
-        return new ServiceBusProcessEvent(identifier, messageId, correlationId, predicate, completeMessage, createTempSubscription);
+        return new ServiceBusProcessEvent(identifier, messageId, correlationId, MessagePredicate.Read(predicate), completeMessage, createTempSubscription);
+    }
+
+    /// <summary>
+    /// Waits only for a message the predicate accepts, judged with state the run holds, on top of any id filters.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The state is read once, when the wait starts, and the predicate is then asked about every message the wait
+    /// sees with that same state - so a state object that records what it saw carries that across messages.
+    /// </para>
+    /// <para>
+    /// The state is a required input: a predicate written against it has nothing to judge with when the run never
+    /// set it, so a missing state variable is refused while the run is planned. Replaces any earlier filter.
+    /// </para>
+    /// </remarks>
+    /// <typeparam name="TState">The state's type.</typeparam>
+    /// <param name="state">The state the predicate reads.</param>
+    /// <param name="predicate">Whether a message matches, given the state.</param>
+    /// <returns>A narrowed copy of this event.</returns>
+    public ServiceBusProcessEvent Where<TState>(VariableReference<TState> state, Func<TState?, ServiceBusReceivedMessage, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(predicate);
+        VariableReference<Func<ServiceBusReceivedMessage, bool>> judged = state.Transform<Func<ServiceBusReceivedMessage, bool>>(
+            value => message => predicate(value, message));
+        return new ServiceBusProcessEvent(identifier, messageId, correlationId, MessagePredicate.ReadWithState(judged), completeMessage, createTempSubscription);
+    }
+
+    /// <summary>
+    /// The filter a <c>Where</c> set, and whether the run must hold the variable it reads.
+    /// </summary>
+    /// <remarks>
+    /// A predicate handed in as a variable stays optional, as it always was. One built from state is required,
+    /// because the state is what the caller's predicate reads.
+    /// </remarks>
+    internal sealed record MessagePredicate(VariableReference<Func<ServiceBusReceivedMessage, bool>> Reference, MessagePredicateInput Input)
+    {
+        internal static MessagePredicate Read(VariableReference<Func<ServiceBusReceivedMessage, bool>> reference)
+            => new(reference, MessagePredicateInput.Optional);
+
+        internal static MessagePredicate ReadWithState(VariableReference<Func<ServiceBusReceivedMessage, bool>> reference)
+            => new(reference, MessagePredicateInput.Required);
+
+        internal void Declare(StepIOContract contract)
+        {
+            _ = Input switch
+            {
+                MessagePredicateInput.Optional => contract.OptionalInput(Reference),
+                MessagePredicateInput.Required => contract.Input(Reference),
+                _ => throw new TestFramework.Core.Exceptions.UnsupportedFrameworkValueException($"Unsupported message predicate input '{Input}'."),
+            };
+        }
+    }
+
+    /// <summary>How a step declares the variable its message predicate reads.</summary>
+    internal enum MessagePredicateInput
+    {
+        /// <summary>Not a valid value; a predicate always says how it is read.</summary>
+        Unknown = 0,
+
+        /// <summary>Read when the run holds it.</summary>
+        Optional,
+
+        /// <summary>Must be held by the run; refused while the run is planned otherwise.</summary>
+        Required,
     }
 
     /// <summary>
@@ -150,7 +215,7 @@ public sealed class ServiceBusProcessEvent
     {
         contract.OptionalInput(messageId);
         contract.OptionalInput(correlationId);
-        contract.OptionalInput(predicate);
+        predicate?.Declare(contract);
         contract.OptionalInput(createTempSubscription);
     }
 
@@ -249,7 +314,7 @@ public sealed class ServiceBusProcessEvent
             new ServiceBusReceiveRequest(
                 messageId?.GetValue(context.Variables),
                 correlationId?.GetValue(context.Variables),
-                predicate?.GetValue(context.Variables),
+                predicate?.Reference.GetValue(context.Variables),
                 // Unspecified means complete: a matched-but-uncompleted message returns to the entity
                 // and can satisfy a LATER run's wait, which is a cross-run false pass.
                 completeMessage?.GetValue(context.Variables) ?? true,
