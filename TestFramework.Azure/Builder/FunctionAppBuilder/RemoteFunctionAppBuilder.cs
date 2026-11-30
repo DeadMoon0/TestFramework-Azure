@@ -12,7 +12,7 @@ namespace TestFramework.Azure.Builder.FunctionAppBuilder;
 internal sealed class RemoteFunctionAppBuilder(FunctionAppIdentifier appIdentifier) : IFunctionAppHttpConnectionStage
 {
     public IFunctionAppHttpPayloadStage SelectEndpoint(VariableReference<string> subPath, VariableReference<HttpMethod> method) =>
-        Payload(new ComposedRoutingVariable(subPath, method));
+        Payload(ComposedRouting(subPath, method));
 
     public IFunctionAppHttpPayloadStage SelectFunction(string functionName, HttpMethod method)
     {
@@ -21,58 +21,38 @@ internal sealed class RemoteFunctionAppBuilder(FunctionAppIdentifier appIdentifi
     }
 
     public IFunctionAppHttpPayloadStage SelectFunction(VariableReference<string> functionName, VariableReference<HttpMethod> method) =>
-        Payload(new DefaultFunctionRoutingVariable(functionName, method));
+        Payload(DefaultFunctionRouting(functionName, method));
 
     // The payload stage exists only once an endpoint is chosen, so a call without one does not compile.
     private FunctionAppHttpPayloadBuilder Payload(VariableReference<TriggerHttpRouting> routing) =>
         new(request => new HttpRemoteFunctionAppTrigger(appIdentifier, routing, request));
 
-    private sealed class ComposedRoutingVariable(VariableReference<string> path, VariableReference<HttpMethod> method)
-        : VariableReference<TriggerHttpRouting>
-    {
-        public override bool RequireImmutability => false;
-        public override bool HasIdentifier => false;
-        public override VariableIdentifier? Identifier => null;
+    // Each routing is one Core transform with the method as its dependency, so the trigger declares both variables.
+    internal static VariableReference<TriggerHttpRouting> ComposedRouting(VariableReference<string> path, VariableReference<HttpMethod> method) =>
+        path.Transform<TriggerHttpRouting>(
+            (resolvedPath, resolved) =>
+            {
+                if (string.IsNullOrWhiteSpace(resolvedPath))
+                    throw new TestFramework.Core.Exceptions.FrameworkConfigurationException("Function App endpoint path cannot be blank.");
 
-        public override TriggerHttpRouting? GetValue(VariableStore store)
-        {
-            string resolvedPath = path.GetRequiredValue(store);
-            if (string.IsNullOrWhiteSpace(resolvedPath))
-                throw new TestFramework.Core.Exceptions.FrameworkConfigurationException("Function App endpoint path cannot be blank.");
+                return new TriggerHttpRouting(resolvedPath.Trim(), RequiredMethod(resolved[0], method));
+            },
+            method);
 
-            return new TriggerHttpRouting(resolvedPath.Trim(), method.GetRequiredValue(store));
-        }
+    internal static VariableReference<TriggerHttpRouting> DefaultFunctionRouting(VariableReference<string> functionName, VariableReference<HttpMethod> method) =>
+        functionName.Transform<TriggerHttpRouting>(
+            (resolvedFunctionName, resolved) =>
+            {
+                if (string.IsNullOrWhiteSpace(resolvedFunctionName))
+                    throw new TestFramework.Core.Exceptions.FrameworkConfigurationException("Function App function name cannot be blank.");
 
-        public override VariableReference<TNew> Transform<TNew>(Func<TriggerHttpRouting?, TNew?> transform) where TNew : default =>
-            throw new NotSupportedException();
+                // Relative to the host route prefix, which HttpRemoteFunctionAppTrigger applies from
+                // FunctionAppConfig.RoutePrefix.
+                string normalized = resolvedFunctionName.Trim().TrimStart('/');
+                return new TriggerHttpRouting(normalized, RequiredMethod(resolved[0], method));
+            },
+            method);
 
-        public override VariableReference<TNew> Transform<TNew>(Func<TriggerHttpRouting?, object?[], TNew?> transform, params VariableReferenceGeneric[] variables) where TNew : default =>
-            throw new NotSupportedException();
-    }
-
-    private sealed class DefaultFunctionRoutingVariable(VariableReference<string> functionName, VariableReference<HttpMethod> method)
-        : VariableReference<TriggerHttpRouting>
-    {
-        public override bool RequireImmutability => false;
-        public override bool HasIdentifier => false;
-        public override VariableIdentifier? Identifier => null;
-
-        public override TriggerHttpRouting? GetValue(VariableStore store)
-        {
-            string resolvedFunctionName = functionName.GetRequiredValue(store);
-            if (string.IsNullOrWhiteSpace(resolvedFunctionName))
-                throw new TestFramework.Core.Exceptions.FrameworkConfigurationException("Function App function name cannot be blank.");
-
-            // Relative to the host route prefix, which HttpRemoteFunctionAppTrigger applies from
-            // FunctionAppConfig.RoutePrefix.
-            string normalized = resolvedFunctionName.Trim().TrimStart('/');
-            return new TriggerHttpRouting(normalized, method.GetRequiredValue(store));
-        }
-
-        public override VariableReference<TNew> Transform<TNew>(Func<TriggerHttpRouting?, TNew?> transform) where TNew : default =>
-            throw new NotSupportedException();
-
-        public override VariableReference<TNew> Transform<TNew>(Func<TriggerHttpRouting?, object?[], TNew?> transform, params VariableReferenceGeneric[] variables) where TNew : default =>
-            throw new NotSupportedException();
-    }
+    private static HttpMethod RequiredMethod(object? resolved, VariableReference<HttpMethod> method) =>
+        resolved as HttpMethod ?? throw new TestFramework.Core.Exceptions.VariableResolvedToNullException(method.Identifier?.Identifier ?? "ConstVariable", string.Empty);
 }

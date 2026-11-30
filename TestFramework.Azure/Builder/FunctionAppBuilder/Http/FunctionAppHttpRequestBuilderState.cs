@@ -47,8 +47,8 @@ internal sealed class FunctionAppHttpRequestBuilderState
         _headersDictMultis.Add(headers);
     }
 
-    public ComposedHttpRequestVariable BuildVariable()
+    public VariableReference<CommonHttpRequest> BuildVariable()
     {
-        return new ComposedHttpRequestVariable(_bodyText, _bodyBytes, _singleHeaders, _multiHeaders, _headersDicts, _headersDictMultis);
+        return ComposedHttpRequest.Compose(_bodyText, _bodyBytes, _singleHeaders, _multiHeaders, _headersDicts, _headersDictMultis);
     }
 }
